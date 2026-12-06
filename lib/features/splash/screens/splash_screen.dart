@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
-
+import 'dart:async';
+import '../../onboarding/screens/onboarding_screen.dart';
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -13,7 +14,7 @@ class _SplashScreenState extends State<SplashScreen>
 
   late AnimationController _controller;
   late Animation<double> _fadeAnimation;
-
+  Timer? _navigationTimer;
   static const Color olive = Color(0xFF303E20);
   static const Color lime = Color(0xFFB9D85B);
   static const Color ivory = Color(0xFFF5F2E9);
@@ -24,28 +25,43 @@ class _SplashScreenState extends State<SplashScreen>
   static const double subtitleTaglineGap = 16;
   static const double taglineLoaderGap = 48;
 
+ @override
+void initState() {
+  super.initState();
+
+  _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1500),
+  );
+
+  _fadeAnimation = CurvedAnimation(
+    parent: _controller,
+    curve: Curves.easeInOut,
+  );
+
+  _controller.forward();
+
+  // Navigate to onboarding after splash screen
+  _navigationTimer = Timer(
+    const Duration(seconds: 3),
+    () {
+      if (!mounted) return;
+
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (context) => const OnboardingScreen(),
+        ),
+      );
+    },
+  );
+}
+
   @override
-  void initState() {
-    super.initState();
-
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1500),
-    );
-
-    _fadeAnimation = CurvedAnimation(
-      parent: _controller,
-      curve: Curves.easeInOut,
-    );
-
-    _controller.forward();
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
+void dispose() {
+  _navigationTimer?.cancel();
+  _controller.dispose();
+  super.dispose();
+}
 
   @override
   Widget build(BuildContext context) {
