@@ -31,6 +31,9 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   static const double swipeThreshold = 0.25;
   static const double swipeVelocityThreshold = 700;
 
+  // Controls how quickly text fades while being dragged.
+  static const double textFadeDistance = 0.8;
+
   final List<Map<String, String>> _pages = [
     {
       'image': 'assets/images/onboarding_1.png',
@@ -116,7 +119,6 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       return;
     }
 
-    // Immediately update the state so the button is disabled.
     setState(() {
       _isTransitioning = true;
     });
@@ -142,7 +144,6 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       _textFadeController.reset();
       await _textFadeController.forward();
     } finally {
-      // Always re-enable navigation after the transition.
       if (mounted) {
         setState(() {
           _isTransitioning = false;
@@ -157,11 +158,25 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     if (_isTransitioning) return;
 
     final screenWidth = MediaQuery.of(context).size.width;
+    final lastPage = _pages.length - 1;
 
     setState(() {
-      _dragOffset = (_dragOffset + details.delta.dx)
-          .clamp(-screenWidth, screenWidth)
-          .toDouble();
+      var nextOffset = _dragOffset + details.delta.dx;
+
+      // First page: prevent dragging the text to the right.
+      if (_currentPage == 0) {
+        nextOffset = nextOffset.clamp(-screenWidth, 0).toDouble();
+      }
+      // Final page: prevent dragging the text to the left.
+      else if (_currentPage == lastPage) {
+        nextOffset = nextOffset.clamp(0, screenWidth).toDouble();
+      }
+      // Middle pages can be dragged in either direction.
+      else {
+        nextOffset = nextOffset.clamp(-screenWidth, screenWidth).toDouble();
+      }
+
+      _dragOffset = nextOffset;
     });
   }
 
@@ -268,6 +283,14 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     final page = _pages[_currentPage];
     final isLastPage = _currentPage == _pages.length - 1;
 
+    final screenWidth = MediaQuery.of(context).size.width;
+
+    // Calculate opacity from the text's horizontal position.
+    final dragOpacity = (
+      1.0 - (_dragOffset.abs() / (screenWidth * textFadeDistance))
+    ).clamp(0.0, 1.0);
+
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
@@ -349,7 +372,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
 
                   const Spacer(flex: 5),
 
-                  // Text follows the user's finger.
+                  // Text follows the user's finger and fades with movement.
                   ClipRect(
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
@@ -361,41 +384,41 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                           offset: Offset(_dragOffset, 0),
                           child: FadeTransition(
                             opacity: _textFadeController,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 32,
-                              ),
-                              child: Column(
-                                children: [
-
-                                  // Heading.
-                                  Text(
-                                    page['title']!,
-                                    textAlign: TextAlign.center,
-                                    style: const TextStyle(
-                                      fontFamily: 'AdobeSong',
-                                      color: Colors.white,
-                                      fontSize: 32,
-                                      height: 1.2,
-                                      fontWeight: FontWeight.w500,
+                            child: Opacity(
+                              opacity: dragOpacity,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 32,
+                                ),
+                                child: Column(
+                                  children: [
+                                    // Heading.
+                                    Text(
+                                      page['title']!,
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        fontFamily: 'AdobeSong',
+                                        color: Colors.white,
+                                        fontSize: 32,
+                                        height: 1.2,
+                                        fontWeight: FontWeight.w500,
+                                      ),
                                     ),
-                                  ),
-
-                                  const SizedBox(height: 20),
-
-                                  // Description.
-                                  Text(
-                                    page['description']!,
-                                    textAlign: TextAlign.center,
-                                    style: const TextStyle(
-                                      fontFamily: 'Montserrat',
-                                      color: Colors.white,
-                                      fontSize: 14,
-                                      height: 1.7,
-                                      fontWeight: FontWeight.w200,
+                                    const SizedBox(height: 20),
+                                    // Description.
+                                    Text(
+                                      page['description']!,
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        fontFamily: 'Montserrat',
+                                        color: Colors.white,
+                                        fontSize: 14,
+                                        height: 1.7,
+                                        fontWeight: FontWeight.w200,
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
                           ),

@@ -42,18 +42,37 @@ void initState() {
   _controller.forward();
 
   // Navigate to onboarding after splash screen
-  _navigationTimer = Timer(
-    const Duration(seconds: 3),
-    () {
-      if (!mounted) return;
+_navigationTimer = Timer(
+  const Duration(seconds: 3),
+  () async {
+    if (!mounted) return;
 
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (context) => const OnboardingScreen(),
+    // Preload the first onboarding background image.
+    await precacheImage(
+      const AssetImage('assets/images/onboarding_1.png'),
+      context,
+    );
+
+    if (!mounted) return;
+
+    Navigator.of(context).pushReplacement(
+  PageRouteBuilder(
+    transitionDuration: const Duration(milliseconds: 900),
+    pageBuilder: (context, animation, secondaryAnimation) =>
+        const OnboardingScreen(),
+    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      return FadeTransition(
+        opacity: CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeInOut,
         ),
+        child: child,
       );
     },
-  );
+  ),
+);
+  },
+);
 }
 
   @override
