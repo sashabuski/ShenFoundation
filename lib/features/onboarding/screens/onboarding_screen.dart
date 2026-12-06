@@ -1,7 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-
+import '../../auth/screens/login_screen.dart';
 class OnboardingScreen extends StatefulWidget {
   final VoidCallback? onFinished;
 
@@ -259,17 +259,29 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   }
 
   void _finishOnboarding() {
-    if (widget.onFinished != null) {
-      widget.onFinished!();
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Onboarding complete!'),
-          backgroundColor: olive,
-        ),
-      );
-    }
+  if (widget.onFinished != null) {
+    widget.onFinished!();
+    return;
   }
+
+  Navigator.of(context).pushReplacement(
+    PageRouteBuilder(
+      transitionDuration: const Duration(milliseconds: 900),
+      pageBuilder: (context, animation, secondaryAnimation) {
+        return const LoginScreen();
+      },
+      transitionsBuilder: (context, animation, secondaryAnimation, child) {
+        return FadeTransition(
+          opacity: CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeInOut,
+          ),
+          child: child,
+        );
+      },
+    ),
+  );
+}
 
   @override
   void dispose() {
