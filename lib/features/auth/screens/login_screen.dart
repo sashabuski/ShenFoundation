@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../home/screens/dashboard_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -17,6 +18,21 @@ class _LoginScreenState extends State<LoginScreen> {
   static const Color olive = Color(0xFF303E20);
   static const Color lime = Color(0xFFA3C77D);
   static const Color cream = Color(0xFFF5F2E9);
+
+void _login() {
+  final email = _emailController.text.trim();
+  final password = _passwordController.text;
+
+  if (email == 'test' && password == 'test') {
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (context) => const DashboardScreen(),
+      ),
+    );
+  } else {
+    _showMessage('Invalid username or password.');
+  }
+}
 
   @override
   void dispose() {
@@ -248,11 +264,9 @@ class _LoginScreenState extends State<LoginScreen> {
                               width: double.infinity,
                               height: 52,
                               child: ElevatedButton(
-                                onPressed: () => _showMessage(
-                                  'Login authentication will be connected next.',
-                                ),
+                                onPressed: _login,
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: olive,
+                                  backgroundColor: Color(0xff5a7623),
                                   foregroundColor: Colors.white,
                                   elevation: 0,
                                   shape: RoundedRectangleBorder(
