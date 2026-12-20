@@ -7,6 +7,9 @@ import '../../progress/screens/progress_screen.dart';
 import '../../journey/screens/journey_screen.dart';
 import '../../more/screens/more_screen.dart';
 import 'dart:ui' as ui;
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
 
@@ -16,13 +19,18 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen>
     with TickerProviderStateMixin {
-  static const Color forest = Color(0xFF303E20);
-  static const Color olive = Color(0xFF303E20);
-  static const Color green = Color(0xFF546342);
+  static const Color forest = Color(0xFF2F3A26);
+  static const Color olive = Color(0xFF2F3A26);
+  static const Color green = Color(0xFF5A6552);
   static const Color lime = Color(0xFFA3C87E);
-  static const Color cream = Color(0xFFF5F2E9);
-  static const Color muted = Color(0xFF546342);
-
+  static const Color cream = Color(0xFFE6EEDB);
+  static const Color muted = Color(0xFF5A6552);
+  static const Color brightLime = Color(0xFFF0FE7E);
+  static const Color cardWhite = Color(0xFFFFFFFF);
+  static const Color cardBorder = Color(0xFFD4E0C5);
+  static const Color warmWhite = Color(0xFFF7FAF3);
+  static const Color programmeGreen = Color(0xFF334422);
+  static const Color programmeTrack = Color(0xFF445930);
   // Change this ONE value to adjust the dashboard's overall vertical length.
   // 1.0 = compact, 1.15 = slightly taller, 1.25 = roomier, 1.4 = much taller.
   static const double _verticalSpacingScale = 1.1;
@@ -33,25 +41,36 @@ class _DashboardScreenState extends State<DashboardScreen>
 
 late final AnimationController _yinYangController;
 late final AnimationController _glowController;
+late final AnimationController _entranceController;
+
 @override
 void initState() {
   super.initState();
 
   _yinYangController = AnimationController(
-  vsync: this,
-  duration: const Duration(seconds: 24),
-);
+    vsync: this,
+    duration: const Duration(seconds: 24),
+  );
 
   _glowController = AnimationController(
-  vsync: this,
-  duration: const Duration(seconds: 3),
-);
+    vsync: this,
+    duration: const Duration(seconds: 3),
+  );
+
+  // Controls the dashboard's initial staggered fade-in.
+  _entranceController = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2400),
+  );
+
+  _entranceController.forward();
 }
 
 @override
 void dispose() {
   _yinYangController.dispose();
   _glowController.dispose();
+  _entranceController.dispose();
   super.dispose();
 }
 
@@ -61,38 +80,36 @@ void dispose() {
     true,
     false,
   ];
-
-  final List<Map<String, dynamic>> _practices = [
-    {
-      'name': 'Sunrise',
-      'subtitle': 'First Light',
-      'time': '06:42 AM',
-      'icon': Icons.wb_twilight_rounded,
-      'color': const Color(0xFF8A9B52),
-    },
-    {
-      'name': 'Midday',
-      'subtitle': 'Solar Noon',
-      'time': '12:15 PM',
-      'icon': Icons.light_mode_rounded,
-      'color': forest,
-    },
-    {
-      'name': 'Afternoon',
-      'subtitle': 'Afternoon Flow',
-      'time': '03:48 PM',
-      'icon': Icons.wb_cloudy_outlined,
-      'color': forest,
-    },
-    {
-      'name': 'Sunset',
-      'subtitle': 'Evening Calm',
-      'time': '05:18 PM',
-      'icon': Icons.nights_stay_rounded,
-      'color': forest,
-    },
-  ];
-
+final List<Map<String, dynamic>> _practices = [
+  {
+    'name': 'Sunrise',
+    'subtitle': 'First Light',
+    'time': '06:42 AM',
+    'image': 'sunrise.svg',
+    'color': const Color(0xFF5A6552),
+  },
+  {
+    'name': 'Midday',
+    'subtitle': 'Solar Noon',
+    'time': '12:15 PM',
+    'image': 'midday.svg',
+    'color': forest,
+  },
+  {
+    'name': 'Afternoon',
+    'subtitle': 'Afternoon Flow',
+    'time': '03:48 PM',
+    'image': 'afternoon.svg',
+    'color': forest,
+  },
+  {
+    'name': 'Sunset',
+    'subtitle': 'Evening Calm',
+    'time': '05:18 PM',
+    'image': 'sunset.svg',
+    'color': forest,
+  },
+];
   int get _completedCount =>
       _completedPractices.where((completed) => completed).length;
 void _togglePractice(int index) {
@@ -132,6 +149,20 @@ void _togglePractice(int index) {
     );
   }
 
+  Widget _fadeIn({
+    required Widget child,
+    required double start,
+    required double end,
+  }) {
+    return FadeTransition(
+      opacity: CurvedAnimation(
+        parent: _entranceController,
+        curve: Interval(start, end, curve: Curves.easeOut),
+      ),
+      child: child,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -141,7 +172,7 @@ void _togglePractice(int index) {
         systemNavigationBarIconBrightness: Brightness.dark,
       ),
       child: Scaffold(
-        backgroundColor: cream,
+        backgroundColor: Color(0xFFF4F3E3),
         body: IndexedStack(
           index: _selectedIndex,
           children: [
@@ -152,74 +183,137 @@ void _togglePractice(int index) {
             const MoreScreen(),
           ],
         ),
-        bottomNavigationBar: _buildBottomNavigation(),
+        bottomNavigationBar: _fadeIn(
+     start: 0.8,
+                  end: 1,
+          child: _buildBottomNavigation(),
+        ),
       ),
     );
   }
-
-  // HOME DASHBOARD
 Widget _buildHome() {
-  return SafeArea(
-    bottom: false,
-    child: Padding(
-      padding: EdgeInsets.fromLTRB(20, _v(12), 20, _v(16)),
-      child: Column(
+  return LayoutBuilder(
+    builder: (context, constraints) {
+      return Stack(
         children: [
-          _buildDashboardHeader(),
-          SizedBox(height: _v(18)),
-
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              const Text(
-                "Today's Rhythm",
-                style: TextStyle(
-                  fontFamily: 'AdobeSong',
-                  fontSize: 23,
-                  fontWeight: FontWeight.w700,
-                  color: forest,
-                ),
-              ),
-              const SizedBox(width: 10),
-              _CountBadge(count: _completedCount),
-              const Spacer(),
-              TextButton.icon(
-                onPressed: () => setState(() => _selectedIndex = 2),
-                iconAlignment: IconAlignment.end,
-                label: const Text('History'),
-                icon: const Icon(
-                  Icons.chevron_right_rounded,
-                  size: 18,
-                ),
-                style: TextButton.styleFrom(
-                  foregroundColor: olive,
-                  padding: EdgeInsets.zero,
-                  textStyle: const TextStyle(
-                    fontFamily: 'Montserrat',
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
+          // Background image
+          Positioned(
+            left: 0,
+            top: constraints.maxHeight * 0.185,
+            width: constraints.maxWidth,
+            height: constraints.maxHeight * 0.85,
+            child: Image.asset(
+              'assets/images/bg.png',
+              fit: BoxFit.cover,
+              alignment: Alignment.center,
+            ),
           ),
 
-          SizedBox(height: _v(8)),
-          _rhythmCard(),
+          // Feathered circular fade behind Yin Yang and Rhythm Painter
+          Positioned(
+            top: constraints.maxHeight * 0.219,
+            left: 0,
+            right: 0,
+            child: IgnorePointer(
+              child: Center(
+                child: Image.asset(
+                  'assets/images/rhythm_fade.png',
+                  width: constraints.maxWidth * 0.58,
+                  fit: BoxFit.contain,
+                ),
+              ),
+            ),
+          ),
 
-          SizedBox(height: _v(9)),
-          _practiceCompletionStrip(),
+          // Dashboard content
+          SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                20, _v(12), 20, _v(16),
+              ),
+              child: Column(
+                children: [
+                  _fadeIn(
+                    start: 0.8,
+                    end: 1,
+                    child: _buildDashboardHeader(),
+                  ),
 
-          SizedBox(height: _v(15)),
-          _nextPracticeCompact(),
+                  SizedBox(height: _v(18)),
 
-          SizedBox(height: _v(12)),
-          _programmeCard(),
+                  _fadeIn(
+                    start: 1.8,
+                    end: 2,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        const Text(
+                          "Today's Rhythm",
+                          style: TextStyle(
+                            fontFamily: 'AdobeSong',
+                            fontSize: 23,
+                            fontWeight: FontWeight.w700,
+                            color: forest,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        _CountBadge(count: _completedCount),
+                        const Spacer(),
+                        TextButton.icon(
+                          onPressed: () => setState(
+                            () => _selectedIndex = 2,
+                          ),
+                          iconAlignment: IconAlignment.end,
+                          label: const Text('History'),
+                          icon: const Icon(
+                            Icons.chevron_right_rounded,
+                            size: 18,
+                          ),
+                          style: TextButton.styleFrom(
+                            foregroundColor: olive,
+                            padding: EdgeInsets.zero,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  SizedBox(height: _v(8)),
+                  _rhythmCard(),
+
+                  SizedBox(height: _v(9)),
+                  _fadeIn(
+                    start: 1.8,
+                    end: 2,
+                    child: _practiceCompletionStrip(),
+                  ),
+
+                  SizedBox(height: _v(15)),
+                  _fadeIn(
+                    start: 1.8,
+                    end: 2,
+                    child: _nextPracticeCompact(),
+                  ),
+
+                  SizedBox(height: _v(12)),
+                  _fadeIn(
+                    start: 1.8,
+                    end: 2,
+                    child: _programmeCard(),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ],
-      ),
-    ),
+      );
+    },
   );
 }
+
+
+
   Widget _buildDashboardHeader() {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -231,7 +325,7 @@ Widget _buildHome() {
           decoration: BoxDecoration(
             color: const Color.fromARGB(0, 229, 247, 204),
             //borderRadius: BorderRadius.circular(9),
-            //border: Border.all(color: const Color(0xFFE2E4D7)),
+            //border: Border.all(color: const Color(0xFFD4E0C5)),
           ),
           child: Image.asset(
             'assets/images/dash_logo.png',
@@ -239,7 +333,7 @@ Widget _buildHome() {
           ),
         ),
         const SizedBox(width: 12),
-        const Expanded(
+         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -255,7 +349,7 @@ Widget _buildHome() {
               ),
               SizedBox(height: 3),
               Text(
-                'Good evening, Sasha',
+  'Good evening, ${FirebaseAuth.instance.currentUser?.displayName?.split(' ').first ?? 'there'}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -301,113 +395,132 @@ Widget _buildHome() {
     );
   }
 
-  Widget _rhythmCard() {
+  
+Widget _rhythmCard() {
   final allComplete = _completedCount == 4;
 
-  return Container(
-    padding: EdgeInsets.fromLTRB(16, _v(14), 16, _v(13)),
-    decoration: BoxDecoration(
-      color: const Color(0xFFFEFCF8),
-      borderRadius: BorderRadius.circular(22),
-      border: Border.all(color: const Color(0xFFE2E4D7)),
-      boxShadow: [
-        BoxShadow(
-          color: olive.withOpacity(.07),
-          blurRadius: 22,
-          offset: const Offset(0, 7),
-        ),
-      ],
-    ),
-    child: Column(
-      children: [
-   
-SizedBox(
-  width: _v(138),
-  height: _v(138),
-  child: Stack(
+  return AnimatedSize(
+    duration: const Duration(milliseconds: 500),
+    curve: Curves.easeInOutCubic,
     alignment: Alignment.center,
-    children: [
-      // Original four progress bars — KEEP THESE
-      TweenAnimationBuilder<double>(
-        key: ValueKey(_completedCount),
-        tween: Tween<double>(begin: 0, end: 1),
-        duration: const Duration(milliseconds: 900),
-        curve: Curves.easeInOut,
-        builder: (context, animationValue, child) {
-          return CustomPaint(
-            size: Size.infinite,
-            painter: _RhythmPainter(
-              _completedCount,
-              animationValue,
-              0,
-            ),
-          );
-        },
+    clipBehavior: Clip.none,
+    child: Container(
+      padding: EdgeInsets.fromLTRB(16, _v(14), 16, _v(13)),
+      decoration: BoxDecoration(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all( color: Colors.transparent),
+        boxShadow: [
+         /* BoxShadow(
+            color: olive.withOpacity(.07),
+            blurRadius: 22,
+            offset: const Offset(0, 7),
+          ),*/
+        ],
       ),
-
-      // Rotating Yin-Yang PNG layers
-      AnimatedBuilder(
-        animation: _yinYangController,
-        builder: (context, child) {
-          return Transform.rotate(
-            angle: _yinYangController.value * 2 * math.pi,
-            child: SizedBox(
-  width: _v(78),
-  height: _v(78),
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Image.asset(
-                    'assets/images/yin_empty.png',
-                    fit: BoxFit.contain,
+      child: Column(
+        children: [
+          SizedBox(
+            width: _v(138),
+            height: _v(138),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                _fadeIn(
+                  start: 0.8,
+                  end: 1,
+                  child: TweenAnimationBuilder<double>(
+                  key: ValueKey(_completedCount),
+                  tween: Tween<double>(begin: 0, end: 1),
+                  duration: const Duration(milliseconds: 900),
+                  curve: Curves.easeInOut,
+                  builder: (context, animationValue, child) {
+                    return CustomPaint(
+                      size: Size.infinite,
+                      painter: _RhythmPainter(
+                        _completedCount,
+                        animationValue,
+                        0,
+                      ),
+                    );
+                  },
                   ),
+                ),
 
-                  _yinLayer('yin_morn.png', 0),
-                  _yinLayer('yin_mid.png', 1),
-                  _yinLayer('yin_aft.png', 2),
-                  _yinLayer('yin_night.png', 3),
-                ],
-              ),
+                _fadeIn(
+                  start: 0.2,
+                  end: 0.44,
+                  child: AnimatedBuilder(
+                  animation: _yinYangController,
+                  builder: (context, child) {
+                    return Transform.rotate(
+                      angle: _yinYangController.value * 2 * math.pi,
+                      child: SizedBox(
+                        width: _v(108),
+                        height: _v(108),
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Image.asset(
+                              'assets/images/yin_empty.png',
+                              fit: BoxFit.contain,
+                            ),
+                            _yinLayer('yin_morn.png', 0),
+                            _yinLayer('yin_mid.png', 1),
+                            _yinLayer('yin_aft.png', 2),
+                            _yinLayer('yin_night.png', 3),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                  ),
+                ),
+              ],
             ),
-          );
-        },
+          ),
+
+          SizedBox(height: _v(9)),
+          _fadeIn(
+          start: 0.8,
+                  end: 1,
+            child: Text(
+            allComplete
+                ? 'Daily Rhythm Complete'
+                : _completedCount == 0
+                    ? 'A New Day of Balance'
+                    : 'Your Daily Rhythm',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontFamily: 'AdobeSong',
+              fontSize: 21,
+              fontWeight: FontWeight.w700,
+              color: forest,
+            ),
+            ),
+          ),
+          SizedBox(height: _v(3)),
+          _fadeIn(
+            start: 0.8,
+                  end: 1,
+            child: Text(
+            allComplete
+                ? 'All four practices completed · Well balanced'
+                : '$_completedCount of 4 practices completed today',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontFamily: 'Montserrat',
+              fontSize: 11,
+              color: muted,
+            ),
+            ),
+          ),
+        ],
       ),
-    ],
-  ),
-),
-
-
-        SizedBox(height: _v(9)),
-        Text(
-          allComplete
-              ? 'Daily Rhythm Complete'
-              : _completedCount == 0
-                  ? 'A New Day of Balance'
-                  : 'Your Daily Rhythm',
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontFamily: 'AdobeSong',
-            fontSize: 21,
-            fontWeight: FontWeight.w700,
-            color: forest,
-          ),
-        ),
-        SizedBox(height: _v(3)),
-        Text(
-          allComplete
-              ? 'All four practices completed · Well balanced'
-              : '$_completedCount of 4 practices completed today',
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontFamily: 'Montserrat',
-            fontSize: 11,
-            color: muted,
-          ),
-        ),
-      ],
     ),
   );
 }
+
 
 Widget _yinLayer(String image, int index) {
   return AnimatedOpacity(
@@ -457,9 +570,9 @@ Widget _yinLayer(String image, int index) {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 10, vertical: _v(10)),
       decoration: BoxDecoration(
-        color: const Color(0xFFFEFCF8),
+        color: const Color(0xFFF7FAF3),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE2E4D7)),
+        border: Border.all(color: const Color(0xFFD4E0C5)),
       ),
       child: Row(
         children: List.generate(4, (index) {
@@ -467,9 +580,9 @@ Widget _yinLayer(String image, int index) {
           final completed = _completedPractices[index];
           final isNext = index == nextIndex;
           final color = completed
-              ? const Color(0xFF547A2B)
+              ? const Color(0xFFB9D85B)
               : isNext
-                  ? forest
+                  ? Color(0xFF8EAD62)
                   : muted;
 
           return Expanded(
@@ -479,21 +592,22 @@ Widget _yinLayer(String image, int index) {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    practice['icon'] as IconData,
-                    size: 19,
-                    color: color,
-                  ),
+                 SvgPicture.asset(
+  'assets/images/${practice['image']}',
+  width: 19,
+  height: 19,
+  fit: BoxFit.contain,
+),
                   SizedBox(height: _v(8)),
                   Container(
                     height: 5,
                     margin: const EdgeInsets.symmetric(horizontal: 4),
                     decoration: BoxDecoration(
                       color: completed
-                          ? const Color(0xFFA3C87E)
-                          : isNext
-                              ? forest
-                              : const Color(0xFFE5E2DA),
+                             ? const Color(0xFFB9D85B)
+              : isNext
+                  ? Color(0xFF8EAD62)
+                  : Color(0xFFD4E0C5),
                       borderRadius: BorderRadius.circular(8),
                     ),
                   ),
@@ -531,9 +645,9 @@ Widget _yinLayer(String image, int index) {
       child: Container(
         padding: EdgeInsets.fromLTRB(11, _v(11), 11, _v(11)),
         decoration: BoxDecoration(
-          color: const Color(0xFFFEFCF8),
+          color: const Color(0xFFF7FAF3),
           borderRadius: BorderRadius.circular(19),
-          border: Border.all(color: const Color(0xFFE2E4D7)),
+          border: Border.all(color: const Color(0xFFD4E0C5)),
         ),
         child: Row(
           children: [
@@ -547,7 +661,7 @@ Widget _yinLayer(String image, int index) {
                 errorBuilder: (_, __, ___) => Container(
                   width: 54,
                   height: 54,
-                  color: const Color(0xFFE5F7CC),
+                  color: const Color(0xFFE6EEDB),
                   child: Icon(
                     allComplete
                         ? Icons.check_rounded
@@ -614,95 +728,128 @@ Widget _yinLayer(String image, int index) {
       ),
     );
   }
-
+  
   Widget _programmeCard() {
-    const int currentDay = 24;
-    const double progress = currentDay / 100;
+  const int currentDay = 24;
+  const double progress = currentDay / 100;
 
-    return InkWell(
-      onTap: () => setState(() => _selectedIndex = 3),
-      borderRadius: BorderRadius.circular(17),
-      child: Container(
-        padding: EdgeInsets.fromLTRB(13, _v(13), 13, _v(13)),
-        decoration: BoxDecoration(
-          color: const Color(0xFFFEFCF8),
-          borderRadius: BorderRadius.circular(17),
-          border: Border.all(color: const Color(0xFFE2E4D7)),
-        ),
-        child: Column(
+  return InkWell(
+    onTap: () => setState(() => _selectedIndex = 3),
+    borderRadius: BorderRadius.circular(17),
+    child: Container(
+      decoration: BoxDecoration(
+        color: programmeGreen,
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(color: programmeGreen),
+        boxShadow: [
+          BoxShadow(
+            color: forest.withOpacity(0.16),
+            blurRadius: 15,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(17),
+        child: Stack(
           children: [
-            Row(
-              children: [
-                const Icon(Icons.spa_outlined, color: forest, size: 21),
-                const SizedBox(width: 9),
-                const Expanded(
-                  child: Text(
-                    '100-Day Programme',
-                    style: TextStyle(
-                      fontFamily: 'Montserrat',
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: forest,
+            // Full-card Seigaiha background
+            Positioned.fill(
+  child: Image.asset(
+    'assets/images/seigaiha_pattern.png',
+    fit: BoxFit.fill,
+    filterQuality: FilterQuality.high,
+  ),
+),
+
+            // Card content with independent padding
+            Padding(
+              padding: EdgeInsets.fromLTRB(13, _v(13), 13, _v(13)),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      SvgPicture.asset(
+  'assets/images/lotus.svg',
+  width: 21,
+  height: 21,
+  
+),
+                      const SizedBox(width: 9),
+                      const Expanded(
+                        child: Text(
+                          '90-Day Programme',
+                          style: TextStyle(
+                            fontFamily: 'Montserrat',
+                            fontSize: 13,
+                            fontWeight: FontWeight.w900,
+                            color: Color(0xFFF7FAF3),
+                          ),
+                        ),
+                      ),
+                      const Text(
+                        'Day 24 / 100',
+                        style: TextStyle(
+                          fontFamily: 'Montserrat',
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: brightLime,
+                        ),
+                      ),
+                      const SizedBox(width: 3),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        color: Color(0xFFA3C87E),
+                        size: 18,
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: _v(9)),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: const LinearProgressIndicator(
+                      value: progress,
+                      minHeight: 6,
+                      backgroundColor: Color(0xFF5A6552),
+                      valueColor: AlwaysStoppedAnimation(
+                        brightLime,
+                      ),
                     ),
                   ),
-                ),
-                const Text(
-                  'Day 24 / 100',
-                  style: TextStyle(
-                    fontFamily: 'Montserrat',
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: forest,
+                  SizedBox(height: _v(7)),
+                  const Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'First quarter · Steady root',
+                          style: TextStyle(
+                            fontFamily: 'Montserrat',
+                            fontSize: 10,
+                            color: Color(0xFFF7FAF3),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '76 days left',
+                        style: TextStyle(
+                          fontFamily: 'Montserrat',
+                          fontSize: 10,
+                          color: Color(0xFFF7FAF3),
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-                const SizedBox(width: 3),
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  color: muted,
-                  size: 18,
-                ),
-              ],
-            ),
-            SizedBox(height: _v(9)),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: const LinearProgressIndicator(
-                value: progress,
-                minHeight: 6,
-                backgroundColor: Color(0xFFE5E2DA),
-                valueColor: AlwaysStoppedAnimation(Color(0xFFA3C87E)),
+                ],
               ),
-            ),
-            SizedBox(height: _v(7)),
-            const Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'First quarter · Steady root',
-                    style: TextStyle(
-                      fontFamily: 'Montserrat',
-                      fontSize: 10,
-                      color: muted,
-                    ),
-                  ),
-                ),
-                Text(
-                  '76 days left',
-                  style: TextStyle(
-                    fontFamily: 'Montserrat',
-                    fontSize: 10,
-                    color: muted,
-                  ),
-                ),
-              ],
             ),
           ],
         ),
       ),
-    );
-  }
-
-  // GREETING
+    ),
+  );
+}
 
 Widget _buildGreeting() {
   return Row(
@@ -775,21 +922,21 @@ Widget _buildGreeting() {
           ],
         ),
         child: ClipOval(
-          child: Image.asset(
-            'assets/images/profile_photo.png',
-            fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) {
-              return Container(
-                color: const Color(0xFFE5E8D8),
-                alignment: Alignment.center,
-                child: const Icon(
-                  Icons.person_rounded,
-                  color: forest,
-                  size: 29,
-                ),
-              );
-            },
-          ),
+          child: Image.network(
+  FirebaseAuth.instance.currentUser?.photoURL ?? '',
+  fit: BoxFit.cover,
+  errorBuilder: (context, error, stackTrace) {
+    return Container(
+      color: const Color(0xFFE6EEDB),
+      alignment: Alignment.center,
+      child: const Icon(
+        Icons.person_rounded,
+        color: forest,
+        size: 29,
+      ),
+    );
+  },
+),
         ),
       ),
 
@@ -953,8 +1100,8 @@ const SizedBox(height: 13),
       begin: Alignment.centerLeft,
       end: Alignment.centerRight,
       colors: [
-        Color(0xFF789A2D),
-        Color(0xFF4F6F1D),
+        Color(0xFF334422),
+        Color(0xFF2F3A26),
       ],
     ),
     borderRadius: BorderRadius.circular(35),
@@ -1157,7 +1304,7 @@ const SizedBox(height: 13),
                  height: 9,
                  width: double.infinity,
                  decoration: const BoxDecoration(
-                   color: Color(0xFFECE5D5),
+                   color: Color(0xFF445930),
                    borderRadius: BorderRadius.all(
                      Radius.circular(20),
                    ),
@@ -1176,8 +1323,8 @@ const SizedBox(height: 13),
                            begin: Alignment.centerLeft,
                            end: Alignment.centerRight,
                            colors: [
-                             Color(0xFFB9D85B),
-                             Color(0xFF82A83D),
+                             Color(0xFFA3C87E),
+                             Color(0xFF5A6552),
                            ],
                          ),
                        ),
@@ -1248,12 +1395,12 @@ const SizedBox(height: 13),
                   padding: const EdgeInsets.fromLTRB(2, 8, 2, 4),
                   decoration: BoxDecoration(
                     color: isNext
-                        ? const Color(0xFFF0F3CE)
+                        ? const Color(0xFFE6EEDB)
                         : Colors.transparent,
                     borderRadius: BorderRadius.circular(19),
                     border: isNext
                         ? Border.all(
-                            color: const Color(0xFFB5CB54),
+                            color: const Color(0xFFA3C87E),
                             width: 1.5,
                           )
                         : Border.all(
@@ -1288,11 +1435,11 @@ const SizedBox(height: 13),
                           shape: BoxShape.circle,
                           color: completed
                               ? green
-                              : const Color(0xFFE8E6DC),
+                              : const Color(0xFFD4E0C5),
                           border: Border.all(
                             color: completed
                                 ? green
-                                : const Color(0xFFD2D0C5),
+                                : const Color(0xFFD4E0C5),
                             width: 1.5,
                           ),
                         ),
@@ -1300,7 +1447,7 @@ const SizedBox(height: 13),
                           Icons.check_rounded,
                           color: completed
                               ? Colors.white
-                              : const Color(0xFFAAA99F),
+                              : const Color(0xFF5A6552),
                           size: 21,
                         ),
                       ),
@@ -1316,7 +1463,7 @@ const SizedBox(height: 13),
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF597C16),
+                        color: const Color(0xFF334422),
                         borderRadius: BorderRadius.circular(20),
                         boxShadow: [
                           BoxShadow(
@@ -1347,70 +1494,87 @@ const SizedBox(height: 13),
   }
 
   // BOTTOM NAVIGATION
+Widget _buildBottomNavigation() {
+ final items = [
+  ('bottom_menu_svg_home.svg', 'Home'),
+  ('bottom_menu_svg_practice.svg', 'Practice'),
+  ('bottom_menu_svg_progress.svg', 'Progress'),
+  ('bottom_menu_svg_journey.svg', 'Journey'),
+  ('bottom_menu_svg_more.svg', 'More'),
+];
 
-  Widget _buildBottomNavigation() {
-    final items = [
-      (Icons.home_rounded, 'Home'),
-      (Icons.spa_outlined, 'Practice'),
-      (Icons.bar_chart_rounded, 'Progress'),
-      (Icons.landscape_outlined, 'Journey'),
-      (Icons.more_horiz_rounded, 'More'),
-    ];
+  return Container(
+    decoration: BoxDecoration(
+      color: cream,
+      boxShadow: [
+        BoxShadow(
+          color: olive.withOpacity(0.06),
+          blurRadius: 15,
+          offset: const Offset(0, -4),
+        ),
+      ],
+    ),
+    child: SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 7, 8, 5),
+        child: Row(
+          children: List.generate(items.length, (index) {
+            final selected = _selectedIndex == index;
+            final item = items[index];
 
-    return Container(
-      decoration: BoxDecoration(
-        color: cream,
-        boxShadow: [
-          BoxShadow(
-            color: olive.withOpacity(0.06),
-            blurRadius: 15,
-            offset: const Offset(0, -4),
-          ),
-        ],
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 7, 8, 5),
-          child: Row(
-            children: List.generate(items.length, (index) {
-              final selected = _selectedIndex == index;
-              final item = items[index];
-
-              return Expanded(
-                child: GestureDetector(
-                  onTap: () {
-                    setState(() {
-                      _selectedIndex = index;
-                    });
-                  },
-                  behavior: HitTestBehavior.opaque,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        width: 58,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          color: selected ? const Color(0xFFE8F4D5) : Colors.transparent,
-                          borderRadius: BorderRadius.circular(22),
-                        ),
-                        child: Icon(item.$1, size: 22, color: forest),
+            return Expanded(
+              child: GestureDetector(
+                onTap: () {
+                  setState(() {
+                    _selectedIndex = index;
+                  });
+                },
+                behavior: HitTestBehavior.opaque,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      width: 58,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? const Color(0xFFE6EEDB)
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(22),
                       ),
-                      const SizedBox(height: 3),
-                      Text(item.$2, style: TextStyle(fontFamily: 'Montserrat', fontSize: 11, fontWeight: selected ? FontWeight.w700 : FontWeight.w500, color: forest)),
-                    ],
-                  ),
+                      child: Center(
+                        child: SvgPicture.asset(
+  'assets/images/${item.$1}',
+  width: 24,
+  height: 24,
+  fit: BoxFit.contain,
+),
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      item.$2,
+                      style: TextStyle(
+                        fontFamily: 'Montserrat',
+                        fontSize: 11,
+                        fontWeight: selected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                        color: forest,
+                      ),
+                    ),
+                  ],
                 ),
-              );
-            }),
-          ),
+              ),
+            );
+          }),
         ),
       ),
-    );
-  }
-
+    ),
+  );
+}
   // TEMPORARY DESTINATION PAGES
 
   Widget _buildPlaceholder(String title, IconData icon) {
@@ -1452,8 +1616,8 @@ class _CountBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-    decoration: BoxDecoration(color: const Color(0xFFD7E9BE), borderRadius: BorderRadius.circular(20)),
-    child: Text('$count of 4', style: const TextStyle(fontFamily: 'Montserrat', fontSize: 11, color: Color(0xFF102D19), fontWeight: FontWeight.w600)),
+    decoration: BoxDecoration(color: const Color(0xFFD2EA80), borderRadius: BorderRadius.circular(20)),
+    child: Text('$count of 4', style: const TextStyle(fontFamily: 'Montserrat', fontSize: 11, color: Color(0xFF2F3A26), fontWeight: FontWeight.w600)),
   );
 }class _RhythmPainter extends CustomPainter {
   _RhythmPainter(
@@ -1466,10 +1630,10 @@ final int completedCount;
 final double animationValue;
 final double rotation;
 
-  static const Color _forest = Color(0xFF303E20);
-  static const Color _lime = Color(0xFFA3C87E);
-  static const Color _paper = Color(0xFFF5F2E9);
-  static const Color _track = Color(0xFFE5E2DA);
+  static const Color _forest = Color(0xFF8EAD62);
+  static const Color _lime = Color(0xFFB4CE5D);
+  static const Color _paper = Color(0xFFFFFFFF);
+  static const Color _track = Color(0xFFE5EEDB);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1603,7 +1767,7 @@ class _PracticeDetail extends StatelessWidget {
         Icon(
           icon,
           size: 21,
-          color: const Color(0xFF102D19),
+          color: const Color(0xFF2F3A26),
         ),
         const SizedBox(width: 7),
         Text(
@@ -1611,7 +1775,7 @@ class _PracticeDetail extends StatelessWidget {
           style: const TextStyle(
             fontFamily: 'Montserrat',
             fontSize: 12,
-            color: Color(0xFF102D19),
+            color: Color(0xFF2F3A26),
           ),
         ),
       ],
@@ -1648,7 +1812,7 @@ class GradientCircularProgressPainter extends CustomPainter {
 
     // Background track
     final backgroundPaint = Paint()
-      ..color = const Color(0xFFECE5D5)
+      ..color = const Color(0xFF445930)
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth
       ..isAntiAlias = true;
@@ -1664,8 +1828,8 @@ class GradientCircularProgressPainter extends CustomPainter {
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
       colors: [
-        Color(0xFFB9D85B),
-        Color(0xFF82A83D),
+        Color(0xFFA3C87E),
+        Color(0xFF5A6552),
       ],
     );
 
@@ -1703,4 +1867,45 @@ class GradientCircularProgressPainter extends CustomPainter {
   ) {
     return oldDelegate.progress != progress;
   }
+}
+
+
+
+class _SeigaihaPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    const double tileWidth = 48;
+    const double tileHeight = 24;
+
+    final paint = Paint()
+      ..color = const Color(0xFF334422)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.3
+      ..isAntiAlias = true;
+
+    // Draw repeating Japanese wave/fan pattern.
+    for (double y = -tileHeight; y < size.height + tileHeight; y += tileHeight) {
+      for (double x = -tileWidth; x < size.width + tileWidth; x += tileWidth) {
+        final centers = [
+          Offset(x + 24, y),
+          Offset(x, y + 12),
+          Offset(x + 48, y + 12),
+          Offset(x + 24, y + 24),
+        ];
+
+        for (final center in centers) {
+          for (final radius in [24.0, 18.0, 12.0, 6.0]) {
+            canvas.drawCircle(
+              center,
+              radius,
+              paint,
+            );
+          }
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _SeigaihaPainter oldDelegate) => false;
 }

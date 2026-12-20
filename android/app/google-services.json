@@ -1,0 +1,54 @@
+{
+  "project_info": {
+    "project_number": "46178873396",
+    "project_id": "shenfoundation-e0c22",
+    "storage_bucket": "shenfoundation-e0c22.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:46178873396:android:f747ff06dca5fd8c1ada61",
+        "android_client_info": {
+          "package_name": "com.example.shen_foundation"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "46178873396-kniu7s612n6f5dvmue7elgbp3gtmsc22.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.shen_foundation",
+            "certificate_hash": "68103a2b135e1f07aa88bb19699fa837e2aab634"
+          }
+        },
+        {
+          "client_id": "46178873396-kvrvo8som9balcgod4hbhi0blfspg1vn.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC5b_QCdnVB9yOrrfvZl8I9kVjMagnPFc0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "46178873396-kvrvo8som9balcgod4hbhi0blfspg1vn.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "46178873396-rmecf4ndlft98dmjvq0mbmtud74pgval.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.shenFoundation"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

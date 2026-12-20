@@ -3,112 +3,171 @@ import 'package:flutter/material.dart';
 class PracticeScreen extends StatelessWidget {
   const PracticeScreen({super.key});
 
-  static const Color forest = Color(0xFF102D19);
-  static const Color green = Color(0xFF57951C);
-  static const Color cream = Color(0xFFFFF8EC);
-  static const Color muted = Color(0xFF626957);
-  static const Color line = Color(0xFFE9E2D3);
+  static const Color forest = Color(0xFF303E20);
+  static const Color green = Color(0xFF547A2B);
+  static const Color lime = Color(0xFFA3C87E);
+  static const Color cream = Color(0xFFF5F2E9);
+  static const Color muted = Color(0xFF546342);
+  static const Color line = Color(0xFFE2E4D7);
 
   static const List<_PracticeItem> practices = [
-    _PracticeItem(
-      title: 'Morning',
-      subtitle: 'Awaken & Energise',
-      time: 'Morning practice',
-      image: 'assets/images/dashboard_background.png',
-      completed: true,
-      duration: '8:24',
-      level: 'Beginner',
+    _PracticeItem(title: 'Sunrise', subtitle: 'Morning Breath', time: '06:45',
+      image: 'assets/images/dashboard_background.png', completed: true,
+      duration: '10 min', level: 'Beginner',
       description: 'A gentle Qigong practice to awaken the body, activate circulation and set a positive tone for the day.',
-      benefits: 'Encourages a calm start, gentle movement and an energised feeling throughout the morning.',
-    ),
-    _PracticeItem(
-      title: 'Midday',
-      subtitle: 'Balance & Refresh',
-      time: 'Midday practice',
-      image: 'assets/images/onboarding_1.png',
-      completed: false,
-      duration: '8:24',
-      level: 'Beginner',
+      benefits: 'Encourages a calm start, gentle movement and an energised feeling throughout the morning.'),
+    _PracticeItem(title: 'Midday', subtitle: 'Centering Flow', time: '12:15',
+      image: 'assets/images/onboarding_1.png', completed: true,
+      duration: '12 min', level: 'Beginner',
       description: 'A gentle midday practice to restore balance, release tension and refresh your energy.',
-      benefits: 'Helps you pause, reconnect with your breathing and return to the day feeling centred.',
-    ),
-    _PracticeItem(
-      title: 'Afternoon',
-      subtitle: 'Release & Restore',
-      time: 'Afternoon practice',
-      image: 'assets/images/onboarding_2.png',
-      completed: true,
-      duration: '8:24',
-      level: 'Beginner',
+      benefits: 'Helps you pause, reconnect with your breathing and return to the day feeling centred.'),
+    _PracticeItem(title: 'Afternoon', subtitle: 'Standing Breath', time: '15:30',
+      image: 'assets/images/onboarding_2.png', completed: false,
+      duration: '12 min', level: 'Beginner',
       description: 'A restorative Qigong practice to release accumulated tension and bring ease back into the body.',
-      benefits: 'Supports relaxation, mindful movement and a renewed sense of focus.',
-    ),
-    _PracticeItem(
-      title: 'Evening',
-      subtitle: 'Settle & Renew',
-      time: 'Evening practice',
-      image: 'assets/images/onboarding_3.png',
-      completed: false,
-      duration: '8:24',
-      level: 'Beginner',
+      benefits: 'Supports relaxation, mindful movement and a renewed sense of focus.'),
+    _PracticeItem(title: 'Sunset', subtitle: 'Evening Unwind', time: '18:15',
+      image: 'assets/images/onboarding_3.png', completed: false,
+      duration: '10 min', level: 'Beginner',
       description: 'A calming evening practice to slow down, soften the breath and prepare for rest.',
-      benefits: 'Creates a gentle transition into the evening and encourages a more settled state of mind.',
-    ),
+      benefits: 'Creates a gentle transition into the evening and encourages a more settled state of mind.'),
   ];
 
   @override
   Widget build(BuildContext context) {
-    // DashboardScreen owns the persistent bottom navigation.
+    const completedCount = 2;
+    const progress = completedCount / 4;
+
     return Scaffold(
       backgroundColor: cream,
       body: SafeArea(
         bottom: false,
-        child: CustomScrollView(
+        child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
-          slivers: [
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 25, 20, 28),
-              sliver: SliverList(
-                delegate: SliverChildListDelegate(
-                  [
-                    const Text(
-                      '4Times4Health',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontFamily: 'AdobeSong',
-                        fontSize: 34,
-                        height: 1.15,
-                        fontWeight: FontWeight.w700,
-                        color: forest,
-                      ),
+          padding: const EdgeInsets.fromLTRB(20, 22, 20, 28),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Image.asset('assets/images/dash_logo.png',
+                    width: 52, height: 52, fit: BoxFit.contain),
+                  const SizedBox(width: 16),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('4TIMES4HEALTH', style: TextStyle(
+                          fontFamily: 'Montserrat', fontSize: 11,
+                          letterSpacing: 1, fontWeight: FontWeight.w600,
+                          color: muted)),
+                        SizedBox(height: 5),
+                        Text('Your Practices', style: TextStyle(
+                          fontFamily: 'AdobeSong', fontSize: 30,
+                          fontWeight: FontWeight.w700, color: forest)),
+                        SizedBox(height: 3),
+                        Text('Four quiet moments to anchor your day.',
+                          style: TextStyle(fontFamily: 'Montserrat',
+                            fontSize: 12, color: muted)),
+                      ],
                     ),
-                    const SizedBox(height: 48),
-                    ...List.generate(
-                      practices.length,
-                      (index) => Padding(
-                        padding: const EdgeInsets.only(bottom: 14),
-                        child: _PracticeCard(
-                          item: practices[index],
-                          onTap: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => PracticeDetailScreen(
-                                  item: practices[index],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+              Container(
+                padding: const EdgeInsets.fromLTRB(17, 17, 17, 15),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFEFCF8),
+                  borderRadius: BorderRadius.circular(25),
+                  border: Border.all(color: line),
+                ),
+                child: Column(
+                  children: [
+                    Row(children: [
+                      const Expanded(child: Text('2 of 4 practices completed',
+                        style: TextStyle(fontFamily: 'Montserrat',
+                          fontSize: 15, fontWeight: FontWeight.w700,
+                          color: forest))),
+                      Text('${(progress * 100).round()}%',
+                        style: const TextStyle(fontFamily: 'Montserrat',
+                          fontSize: 13, fontWeight: FontWeight.w600,
+                          color: forest)),
+                    ]),
+                    const SizedBox(height: 17),
+                    Row(
+                      children: List.generate(4, (index) {
+                        final completed = index < completedCount;
+                        final isNext = index == completedCount;
+                        const labels = ['Sunrise', 'Midday', 'Afternoon', 'Sunset'];
+                        return Expanded(
+                          child: Column(children: [
+                            Row(children: [
+                              if (index > 0)
+                                Expanded(child: Container(height: 3,
+                                  color: index <= completedCount
+                                    ? lime : const Color(0xFFE5E2DA))),
+                              Container(
+                                width: 37, height: 37,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: completed ? lime
+                                    : isNext ? forest : Colors.white,
+                                  border: Border.all(
+                                    color: completed || isNext ? lime : line,
+                                    width: 1.5),
                                 ),
+                                child: Icon(
+                                  completed ? Icons.check_rounded : Icons.circle,
+                                  size: completed ? 20 : 11,
+                                  color: completed ? forest
+                                    : isNext ? lime : muted),
                               ),
-                            );
-                          },
-                        ),
-                      ),
+                              if (index < 3)
+                                Expanded(child: Container(height: 3,
+                                  color: index < completedCount
+                                    ? lime : const Color(0xFFE5E2DA))),
+                            ]),
+                            const SizedBox(height: 8),
+                            Text(labels[index], style: TextStyle(
+                              fontFamily: 'Montserrat', fontSize: 10,
+                              fontWeight: isNext ? FontWeight.w700 : FontWeight.w500,
+                              color: forest)),
+                          ]),
+                        );
+                      }),
                     ),
                   ],
                 ),
               ),
-            ),
-          ],
+              const SizedBox(height: 18),
+              _PracticeCard(item: practices[0], isNext: false,
+                onTap: () => _openPractice(context, practices[0])),
+              const SizedBox(height: 12),
+              _PracticeCard(item: practices[1], isNext: false,
+                onTap: () => _openPractice(context, practices[1])),
+              const SizedBox(height: 12),
+              _PracticeCard(item: practices[2], isNext: true,
+                onTap: () => _openPractice(context, practices[2])),
+              const SizedBox(height: 12),
+              _PracticeCard(item: practices[3], isNext: false,
+                onTap: () => _openPractice(context, practices[3])),
+              const SizedBox(height: 20),
+              const Center(child: Text(
+                'Completion is recorded from each practice session.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontFamily: 'Montserrat',
+                  fontSize: 11, color: muted))),
+            ],
+          ),
         ),
       ),
     );
+  }
+
+  void _openPractice(BuildContext context, _PracticeItem item) {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => PracticeDetailScreen(item: item)));
   }
 }
 
@@ -139,115 +198,188 @@ class _PracticeItem {
 class _PracticeCard extends StatelessWidget {
   final _PracticeItem item;
   final VoidCallback onTap;
+  final bool isNext;
 
   const _PracticeCard({
     required this.item,
     required this.onTap,
+    required this.isNext,
   });
 
-  static const Color forest = Color(0xFF102D19);
-  static const Color green = Color(0xFF57951C);
+  static const Color forest = Color(0xFF303E20);
 
   @override
   Widget build(BuildContext context) {
+    if (isNext) {
+      return Material(
+        color: const Color(0xFFFEFCF8),
+        borderRadius: BorderRadius.circular(25),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(25),
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(25),
+              border: Border.all(color: forest, width: 2),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  height: 145,
+                  width: double.infinity,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      ClipRRect(
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(23)),
+                        child: Image.asset(item.image, fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) =>
+                            Container(color: const Color(0xFFE5E2DA))),
+                      ),
+                      Positioned(
+                        top: 13, left: 13,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 13, vertical: 7),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFEFCF8),
+                            borderRadius: BorderRadius.circular(25),
+                            border: Border.all(color: const Color(0xFFA3C87E))),
+                          child: const Row(mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.circle, size: 9, color: forest),
+                              SizedBox(width: 6),
+                              Text('Next Practice', style: TextStyle(
+                                fontFamily: 'Montserrat', fontSize: 11,
+                                fontWeight: FontWeight.w600, color: forest)),
+                            ]),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(17, 14, 17, 15),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(children: [
+                        Expanded(child: Text(item.title, style: const TextStyle(
+                          fontFamily: 'AdobeSong', fontSize: 25,
+                          fontWeight: FontWeight.w700, color: forest))),
+                        Text(item.time, style: const TextStyle(
+                          fontFamily: 'Montserrat', fontSize: 12, color: forest)),
+                      ]),
+                      const SizedBox(height: 3),
+                      Text('${item.subtitle} · ${item.duration} · Incomplete',
+                        style: const TextStyle(fontFamily: 'Montserrat',
+                          fontSize: 12, color: forest)),
+                      const SizedBox(height: 14),
+                      Container(
+                        height: 48, width: double.infinity,
+                        decoration: BoxDecoration(color: forest,
+                          borderRadius: BorderRadius.circular(30)),
+                        child: const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.play_arrow_outlined,
+                              color: Colors.white, size: 23),
+                            SizedBox(width: 8),
+                            Text('Begin Practice', style: TextStyle(
+                              fontFamily: 'Montserrat', fontSize: 14,
+                              fontWeight: FontWeight.w700, color: Colors.white)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     return Material(
-      color: const Color(0xFFFFFCF5),
-      elevation: 2,
-      shadowColor: const Color(0xFF303E20).withOpacity(0.08),
+      color: const Color(0xFFFEFCF8),
       borderRadius: BorderRadius.circular(22),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(22),
         child: Container(
-          height: 106,
-          padding: const EdgeInsets.all(9),
+          height: 94,
+          padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: Colors.white.withOpacity(0.9)),
-          ),
-          child: Row(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: Image.asset(
-                  item.image,
-                  width: 104,
-                  height: 88,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) {
-                    return Container(
-                      width: 104,
-                      height: 88,
-                      color: const Color(0xFFE4EBD9),
-                      child: const Icon(
-                        Icons.landscape_outlined,
-                        color: forest,
-                        size: 34,
-                      ),
-                    );
-                  },
+            border: Border.all(color: const Color(0xFFE2E4D7))),
+          child: Row(children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(13),
+              child: Image.asset(item.image, width: 64, height: 70,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Container(
+                  width: 64, height: 70,
+                  color: const Color(0xFFE5E2DA))),
+            ),
+            const SizedBox(width: 13),
+            Expanded(child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(children: [
+                  Flexible(child: Text(item.title, style: const TextStyle(
+                    fontFamily: 'Montserrat', fontSize: 16,
+                    fontWeight: FontWeight.w700, color: forest))),
+                  const SizedBox(width: 9),
+                  Text(item.time, style: const TextStyle(
+                    fontFamily: 'Montserrat', fontSize: 12, color: forest)),
+                ]),
+                const SizedBox(height: 5),
+                Text('${item.subtitle} · ${item.duration}',
+                  maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontFamily: 'Montserrat',
+                    fontSize: 11, color: forest)),
+              ],
+            )),
+            const SizedBox(width: 7),
+            if (item.completed)
+              Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE5F7CC),
+                    borderRadius: BorderRadius.circular(20)),
+                  child: const Row(children: [
+                    Icon(Icons.check_circle, size: 14, color: forest),
+                    SizedBox(width: 4),
+                    Text('Done', style: TextStyle(fontFamily: 'Montserrat',
+                      fontSize: 11, fontWeight: FontWeight.w600, color: forest)),
+                  ]),
                 ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontFamily: 'Montserrat',
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: forest,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      item.subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontFamily: 'Montserrat',
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: forest,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 10),
-              item.completed
-                  ? Container(
-                      width: 39,
-                      height: 39,
-                      decoration: const BoxDecoration(
-                        color: green,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.check_rounded,
-                        color: Colors.white,
-                        size: 27,
-                      ),
-                    )
-                  : Container(
-                      width: 39,
-                      height: 39,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: const Color(0xFFBDBBAE),
-                          width: 2,
-                        ),
-                      ),
-                    ),
+                const SizedBox(height: 5),
+                const Text('Revisit', style: TextStyle(
+                  fontFamily: 'Montserrat', fontSize: 11,
+                  fontWeight: FontWeight.w600, color: forest)),
+              ])
+            else
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 11, vertical: 7),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE5E2DA),
+                  borderRadius: BorderRadius.circular(20)),
+                child: const Text('Upcoming', style: TextStyle(
+                  fontFamily: 'Montserrat', fontSize: 11, color: forest))),
+            if (!item.completed) ...[
+              const SizedBox(width: 5),
+              const Icon(Icons.chevron_right_rounded,
+                color: forest, size: 22),
             ],
-          ),
+          ]),
         ),
       ),
     );

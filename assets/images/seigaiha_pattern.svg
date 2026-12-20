@@ -1,0 +1,40 @@
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 96" width="384" height="96">
+  <defs>
+    <pattern id="seigaiha-olive" width="48" height="24" patternUnits="userSpaceOnUse">
+      <rect width="48" height="24" fill="#334422" />
+
+      <circle cx="24" cy="0" r="24" fill="#334422" stroke="#5A6552" stroke-width="2" />
+      <circle cx="24" cy="0" r="18" fill="#334422" stroke="#5A6552" stroke-width="2" />
+      <circle cx="24" cy="0" r="12" fill="#334422" stroke="#5A6552" stroke-width="2" />
+      <circle cx="24" cy="0" r="6" fill="#334422" stroke="#5A6552" stroke-width="2" />
+
+      <circle cx="0" cy="12" r="24" fill="#334422" stroke="#5A6552" stroke-width="2" />
+      <circle cx="0" cy="12" r="18" fill="#334422" stroke="#5A6552" stroke-width="2" />
+      <circle cx="0" cy="12" r="12" fill="#334422" stroke="#5A6552" stroke-width="2" />
+      <circle cx="0" cy="12" r="6" fill="#334422" stroke="#5A6552" stroke-width="2" />
+
+      <circle cx="48" cy="12" r="24" fill="#334422" stroke="#5A6552" stroke-width="2" />
+      <circle cx="48" cy="12" r="18" fill="#334422" stroke="#5A6552" stroke-width="2" />
+      <circle cx="48" cy="12" r="12" fill="#334422" stroke="#5A6552" stroke-width="2" />
+      <circle cx="48" cy="12" r="6" fill="#334422" stroke="#5A6552" stroke-width="2" />
+
+      <circle cx="24" cy="24" r="24" fill="#334422" stroke="#5A6552" stroke-width="2" />
+      <circle cx="24" cy="24" r="18" fill="#334422" stroke="#5A6552" stroke-width="2" />
+      <circle cx="24" cy="24" r="12" fill="#334422" stroke="#5A6552" stroke-width="2" />
+      <circle cx="24" cy="24" r="6" fill="#334422" stroke="#5A6552" stroke-width="2" />
+
+      <circle cx="0" cy="36" r="24" fill="#334422" stroke="#5A6552" stroke-width="2" />
+      <circle cx="0" cy="36" r="18" fill="#334422" stroke="#5A6552" stroke-width="2" />
+      <circle cx="0" cy="36" r="12" fill="#334422" stroke="#5A6552" stroke-width="2" />
+      <circle cx="0" cy="36" r="6" fill="#334422" stroke="#5A6552" stroke-width="2" />
+
+      <circle cx="48" cy="36" r="24" fill="#334422" stroke="#5A6552" stroke-width="2" />
+      <circle cx="48" cy="36" r="18" fill="#334422" stroke="#5A6552" stroke-width="2" />
+      <circle cx="48" cy="36" r="12" fill="#334422" stroke="#5A6552" stroke-width="2" />
+      <circle cx="48" cy="36" r="6" fill="#334422" stroke="#5A6552" stroke-width="2" />
+    </pattern>
+  </defs>
+
+  <rect width="384" height="96" rx="20" fill="url(#seigaiha-olive)" />
+</svg>

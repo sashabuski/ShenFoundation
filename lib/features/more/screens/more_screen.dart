@@ -1,4 +1,9 @@
+
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+
+import '../../auth/screens/login_screen.dart';
 import '../../progress/screens/progress_screen.dart';
 
 class MoreScreen extends StatelessWidget {
@@ -74,7 +79,9 @@ class MoreScreen extends StatelessWidget {
                         color: forest,
                       ),
                     ),
+
                     const SizedBox(height: 25),
+
                     Container(
                       decoration: BoxDecoration(
                         color: const Color(0xFFFFFCF5),
@@ -104,6 +111,7 @@ class MoreScreen extends StatelessWidget {
                                 ),
                               ),
                           ],
+
                           const Padding(
                             padding: EdgeInsets.only(left: 57),
                             child: Divider(
@@ -112,6 +120,7 @@ class MoreScreen extends StatelessWidget {
                               color: divider,
                             ),
                           ),
+
                           _buildLogoutRow(context),
                         ],
                       ),
@@ -133,7 +142,10 @@ class MoreScreen extends StatelessWidget {
         onTap: () => _openDestination(context, item),
         borderRadius: BorderRadius.circular(14),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 16),
+          padding: const EdgeInsets.symmetric(
+            horizontal: 17,
+            vertical: 16,
+          ),
           child: Row(
             children: [
               Icon(
@@ -172,7 +184,10 @@ class MoreScreen extends StatelessWidget {
         onTap: () => _confirmLogout(context),
         borderRadius: BorderRadius.circular(14),
         child: const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 17, vertical: 16),
+          padding: EdgeInsets.symmetric(
+            horizontal: 17,
+            vertical: 16,
+          ),
           child: Row(
             children: [
               Icon(
@@ -270,15 +285,37 @@ class MoreScreen extends StatelessWidget {
       ),
     );
 
-    if (shouldLogout == true && context.mounted) {
+    if (shouldLogout != true || !context.mounted) return;
+
+    try {
+      // Sign out of Firebase.
+      await FirebaseAuth.instance.signOut();
+
+      // Sign out of Google.
+      await GoogleSignIn.instance.signOut();
+
+      if (!context.mounted) return;
+
+      // Return to login and clear navigation history.
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(
+          builder: (_) => const LoginScreen(),
+        ),
+        (route) => false,
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Connect logout to your authentication flow.',
+            'Unable to log out. Please try again.',
             style: TextStyle(fontFamily: 'Montserrat'),
           ),
         ),
       );
+
+      debugPrint('Logout error: $e');
     }
   }
 }
