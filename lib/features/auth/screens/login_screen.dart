@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-
+import 'package:flutter/foundation.dart';
 import '../../home/screens/dashboard_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -72,61 +72,72 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   // Email and password login.
-  Future<void> _login() async {
-    final email = _emailController.text.trim();
-    final password = _passwordController.text;
 
-    if (email.isEmpty || password.isEmpty) {
-      _showMessage('Please enter your email and password.');
-      return;
+Future<void> _login() async {
+  if (_isLoading) return;
+
+  // TEMPORARY TESTING BYPASS
+  if (kDebugMode) {
+    await _navigateToDashboard();
+    return;
+  }
+
+  // Normal Firebase login
+  final email = _emailController.text.trim();
+  final password = _passwordController.text;
+
+  if (email.isEmpty || password.isEmpty) {
+    _showMessage('Please enter your email and password.');
+    return;
+  }
+
+  setState(() => _isLoading = true);
+
+  try {
+    final credential = await FirebaseAuth.instance
+        .signInWithEmailAndPassword(
+      email: email,
+      password: password,
+    );
+
+    final user = credential.user;
+
+    if (user != null) {
+      await _createUserProfile(user);
+      await _navigateToDashboard();
+    }
+  } on FirebaseAuthException catch (e) {
+    String message;
+
+    switch (e.code) {
+      case 'user-not-found':
+      case 'wrong-password':
+      case 'invalid-credential':
+        message = 'Incorrect email or password.';
+        break;
+      case 'invalid-email':
+        message = 'Please enter a valid email address.';
+        break;
+      case 'user-disabled':
+        message = 'This account has been disabled.';
+        break;
+      case 'too-many-requests':
+        message = 'Too many attempts. Please try again later.';
+        break;
+      default:
+        message = e.message ?? 'Unable to sign in.';
     }
 
-    setState(() => _isLoading = true);
-
-    try {
-      final credential = await FirebaseAuth.instance
-          .signInWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
-
-      final user = credential.user;
-
-      if (user != null) {
-        await _createUserProfile(user);
-        await _navigateToDashboard();
-      }
-    } on FirebaseAuthException catch (e) {
-      String message;
-
-      switch (e.code) {
-        case 'user-not-found':
-        case 'wrong-password':
-        case 'invalid-credential':
-          message = 'Incorrect email or password.';
-          break;
-        case 'invalid-email':
-          message = 'Please enter a valid email address.';
-          break;
-        case 'user-disabled':
-          message = 'This account has been disabled.';
-          break;
-        case 'too-many-requests':
-          message = 'Too many attempts. Please try again later.';
-          break;
-        default:
-          message = e.message ?? 'Unable to sign in.';
-      }
-
-      _showMessage(message);
-    } catch (e) {
-      _showMessage('Something went wrong. Please try again.');
-    } finally {
-      if (mounted) {
-        setState(() => _isLoading = false);
-      }
+    _showMessage(message);
+  } catch (e) {
+    _showMessage('Something went wrong. Please try again.');
+  } finally {
+    if (mounted) {
+      setState(() => _isLoading = false);
     }
   }
+}
+
 
   // Google Sign-In.
   Future<void> _googleLogin() async {

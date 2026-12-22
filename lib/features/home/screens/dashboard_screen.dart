@@ -37,12 +37,11 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   double _v(double value) => value * _verticalSpacingScale;
 
-  int _selectedIndex = 0;
+  int _selectedIndex = 2;
 
 late final AnimationController _yinYangController;
 late final AnimationController _glowController;
 late final AnimationController _entranceController;
-
 @override
 void initState() {
   super.initState();
@@ -57,14 +56,20 @@ void initState() {
     duration: const Duration(seconds: 3),
   );
 
-  // Controls the dashboard's initial staggered fade-in.
   _entranceController = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 2400),
   );
 
-  _entranceController.forward();
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted) {
+      _entranceController.forward(from: 0.0);
+    }
+  });
 }
+
+
+
 
 @override
 void dispose() {
@@ -136,6 +141,14 @@ void _togglePractice(int index) {
   }
 }
 
+  void _goToPage(int index) {
+    if (index < 0 || index >= 5 || index == _selectedIndex) return;
+
+    setState(() {
+      _selectedIndex = index;
+    });
+  }
+
   void _showMessage(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -163,49 +176,91 @@ void _togglePractice(int index) {
     );
   }
 
+
   @override
-  Widget build(BuildContext context) {
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark.copyWith(
-        statusBarColor: Colors.transparent,
-        systemNavigationBarColor: cream,
-        systemNavigationBarIconBrightness: Brightness.dark,
-      ),
-      child: Scaffold(
-        backgroundColor: Color(0xFFF4F3E3),
-        body: IndexedStack(
-          index: _selectedIndex,
-          children: [
-            _buildHome(),
-            const PracticeScreen(),
-            const ProgressScreen(),
-            const JourneyScreen(),
-            const MoreScreen(),
-          ],
+Widget build(BuildContext context) {
+  return AnnotatedRegion<SystemUiOverlayStyle>(
+    value: SystemUiOverlayStyle.dark.copyWith(
+      statusBarColor: Colors.transparent,
+      systemNavigationBarColor: cream,
+      systemNavigationBarIconBrightness: Brightness.dark,
+    ),
+    child: Scaffold(
+      backgroundColor: const Color(0xFFF4F3E3),
+
+      body: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 400),
+        reverseDuration: const Duration(milliseconds: 400),
+        layoutBuilder: (currentChild, previousChildren) {
+          return Stack(
+            fit: StackFit.expand,
+            children: <Widget>[
+              ...previousChildren,
+              if (currentChild != null) currentChild,
+            ],
+          );
+        },
+        transitionBuilder: (child, animation) {
+          final curvedAnimation = CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeInOut,
+            reverseCurve: Curves.easeInOut,
+          );
+
+          return FadeTransition(
+            opacity: curvedAnimation,
+            child: child,
+          );
+        },
+        child: KeyedSubtree(
+          key: ValueKey<int>(_selectedIndex),
+         child: [
+  const PracticeScreen(), // 0
+  const ProgressScreen(), // 1
+  _buildHome(),           // 2
+  const JourneyScreen(),  // 3
+  const MoreScreen(),     // 4
+][_selectedIndex],
         ),
-        bottomNavigationBar: _fadeIn(
-     start: 0.8,
-                  end: 1,
-          child: _buildBottomNavigation(),
-        ),
       ),
-    );
-  }
-Widget _buildHome() {
+
+      bottomNavigationBar: _fadeIn(
+        start: 0.25,
+        end: 0.49,
+        child: _buildBottomNavigation(),
+      ),
+    ),
+  );
+}
+
+  Widget _buildHome() {
   return LayoutBuilder(
     builder: (context, constraints) {
       return Stack(
         children: [
-          // Background image
+          // Main background image with independent entrance fade
           Positioned(
             left: 0,
             top: constraints.maxHeight * 0.185,
             width: constraints.maxWidth,
             height: constraints.maxHeight * 0.85,
-            child: Image.asset(
-              'assets/images/bg.png',
-              fit: BoxFit.cover,
-              alignment: Alignment.center,
+            child: AnimatedBuilder(
+              animation: _entranceController,
+              builder: (context, child) {
+                final opacity = Curves.easeInOut.transform(
+                  (_entranceController.value / 0.7).clamp(0.0, 1.0),
+                );
+
+                return Opacity(
+                  opacity: opacity,
+                  child: child,
+                );
+              },
+              child: Image.asset(
+                'assets/images/bg.png',
+                fit: BoxFit.cover,
+                alignment: Alignment.center,
+              ),
             ),
           ),
 
@@ -216,10 +271,14 @@ Widget _buildHome() {
             right: 0,
             child: IgnorePointer(
               child: Center(
-                child: Image.asset(
-                  'assets/images/rhythm_fade.png',
-                  width: constraints.maxWidth * 0.58,
-                  fit: BoxFit.contain,
+                child: _fadeIn(
+                  start: 0.0,
+                  end: 0.7,
+                  child: Image.asset(
+                    'assets/images/rhythm_fade.png',
+                    width: constraints.maxWidth * 0.58,
+                    fit: BoxFit.contain,
+                  ),
                 ),
               ),
             ),
@@ -230,21 +289,24 @@ Widget _buildHome() {
             bottom: false,
             child: Padding(
               padding: EdgeInsets.fromLTRB(
-                20, _v(12), 20, _v(16),
-              ),
+  20,
+  12, // Match ProgressScreen's header position
+  20,
+  _v(16),
+),
               child: Column(
                 children: [
                   _fadeIn(
-                    start: 0.8,
-                    end: 1,
+                   start: 0.25,
+                  end: 0.49,
                     child: _buildDashboardHeader(),
                   ),
 
                   SizedBox(height: _v(18)),
 
                   _fadeIn(
-                    start: 1.8,
-                    end: 2,
+                  start: 0.25,
+                  end: 0.49,
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
@@ -261,9 +323,7 @@ Widget _buildHome() {
                         _CountBadge(count: _completedCount),
                         const Spacer(),
                         TextButton.icon(
-                          onPressed: () => setState(
-                            () => _selectedIndex = 2,
-                          ),
+                          onPressed: () => _goToPage(1),
                           iconAlignment: IconAlignment.end,
                           label: const Text('History'),
                           icon: const Icon(
@@ -280,26 +340,30 @@ Widget _buildHome() {
                   ),
 
                   SizedBox(height: _v(8)),
+
                   _rhythmCard(),
 
                   SizedBox(height: _v(9)),
+
                   _fadeIn(
-                    start: 1.8,
-                    end: 2,
+                 start: 0.25,
+                  end: 0.49,
                     child: _practiceCompletionStrip(),
                   ),
 
                   SizedBox(height: _v(15)),
+
                   _fadeIn(
-                    start: 1.8,
-                    end: 2,
+                 start: 0.25,
+                  end: 0.49,
                     child: _nextPracticeCompact(),
                   ),
 
                   SizedBox(height: _v(12)),
+
                   _fadeIn(
-                    start: 1.8,
-                    end: 2,
+                 start: 0.25,
+                  end: 0.49,
                     child: _programmeCard(),
                   ),
                 ],
@@ -311,8 +375,6 @@ Widget _buildHome() {
     },
   );
 }
-
-
 
   Widget _buildDashboardHeader() {
     return Row(
@@ -395,9 +457,18 @@ Widget _buildHome() {
     );
   }
 
-  
 Widget _rhythmCard() {
   final allComplete = _completedCount == 4;
+
+  final heading = allComplete
+      ? 'Daily Rhythm Complete'
+      : _completedCount == 0
+          ? 'A New Day of Balance'
+          : 'Your Daily Rhythm';
+
+  final subtitle = allComplete
+      ? 'All four practices completed · Well balanced'
+      : '$_completedCount of 4 practices completed today';
 
   return AnimatedSize(
     duration: const Duration(milliseconds: 500),
@@ -409,14 +480,8 @@ Widget _rhythmCard() {
       decoration: BoxDecoration(
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all( color: Colors.transparent),
-        boxShadow: [
-         /* BoxShadow(
-            color: olive.withOpacity(.07),
-            blurRadius: 22,
-            offset: const Offset(0, 7),
-          ),*/
-        ],
+        border: Border.all(color: Colors.transparent),
+        boxShadow: const [],
       ),
       child: Column(
         children: [
@@ -427,53 +492,53 @@ Widget _rhythmCard() {
               alignment: Alignment.center,
               children: [
                 _fadeIn(
-                  start: 0.8,
-                  end: 1,
+                  start: 0.25,
+                  end: 0.49,
                   child: TweenAnimationBuilder<double>(
-                  key: ValueKey(_completedCount),
-                  tween: Tween<double>(begin: 0, end: 1),
-                  duration: const Duration(milliseconds: 900),
-                  curve: Curves.easeInOut,
-                  builder: (context, animationValue, child) {
-                    return CustomPaint(
-                      size: Size.infinite,
-                      painter: _RhythmPainter(
-                        _completedCount,
-                        animationValue,
-                        0,
-                      ),
-                    );
-                  },
+                    key: ValueKey(_completedCount),
+                    tween: Tween<double>(begin: 0, end: 1),
+                    duration: const Duration(milliseconds: 900),
+                    curve: Curves.easeInOut,
+                    builder: (context, animationValue, child) {
+                      return CustomPaint(
+                        size: Size.infinite,
+                        painter: _RhythmPainter(
+                          _completedCount,
+                          animationValue,
+                          0,
+                        ),
+                      );
+                    },
                   ),
                 ),
 
                 _fadeIn(
-                  start: 0.2,
-                  end: 0.44,
+                  start: 0.25,
+                  end: 0.49,
                   child: AnimatedBuilder(
-                  animation: _yinYangController,
-                  builder: (context, child) {
-                    return Transform.rotate(
-                      angle: _yinYangController.value * 2 * math.pi,
-                      child: SizedBox(
-                        width: _v(108),
-                        height: _v(108),
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            Image.asset(
-                              'assets/images/yin_empty.png',
-                              fit: BoxFit.contain,
-                            ),
-                            _yinLayer('yin_morn.png', 0),
-                            _yinLayer('yin_mid.png', 1),
-                            _yinLayer('yin_aft.png', 2),
-                            _yinLayer('yin_night.png', 3),
-                          ],
+                    animation: _yinYangController,
+                    builder: (context, child) {
+                      return Transform.rotate(
+                        angle: _yinYangController.value * 2 * math.pi,
+                        child: SizedBox(
+                          width: _v(108),
+                          height: _v(108),
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Image.asset(
+                                'assets/images/yin_empty.png',
+                                fit: BoxFit.contain,
+                              ),
+                              _yinLayer('yin_morn.png', 0),
+                              _yinLayer('yin_mid.png', 1),
+                              _yinLayer('yin_aft.png', 2),
+                              _yinLayer('yin_night.png', 3),
+                            ],
+                          ),
                         ),
-                      ),
-                    );
-                  },
+                      );
+                    },
                   ),
                 ),
               ],
@@ -481,38 +546,35 @@ Widget _rhythmCard() {
           ),
 
           SizedBox(height: _v(9)),
+
           _fadeIn(
-          start: 0.8,
-                  end: 1,
-            child: Text(
-            allComplete
-                ? 'Daily Rhythm Complete'
-                : _completedCount == 0
-                    ? 'A New Day of Balance'
-                    : 'Your Daily Rhythm',
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontFamily: 'AdobeSong',
-              fontSize: 21,
-              fontWeight: FontWeight.w700,
-              color: forest,
-            ),
+            start: 0.25,
+            end: 0.49,
+            child: _SequentialFadeText(
+              text: heading,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontFamily: 'AdobeSong',
+                fontSize: 21,
+                fontWeight: FontWeight.w700,
+                color: forest,
+              ),
             ),
           ),
+
           SizedBox(height: _v(3)),
+
           _fadeIn(
-            start: 0.8,
-                  end: 1,
-            child: Text(
-            allComplete
-                ? 'All four practices completed · Well balanced'
-                : '$_completedCount of 4 practices completed today',
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontFamily: 'Montserrat',
-              fontSize: 11,
-              color: muted,
-            ),
+            start: 0.25,
+            end: 0.49,
+            child: _SequentialFadeText(
+              text: subtitle,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontFamily: 'Montserrat',
+                fontSize: 11,
+                color: muted,
+              ),
             ),
           ),
         ],
@@ -632,26 +694,47 @@ Widget _yinLayer(String image, int index) {
     );
   }
 
-  Widget _nextPracticeCompact() {
-    final nextIndex = _completedPractices.indexWhere((done) => !done);
-    final allComplete = nextIndex == -1;
+Widget _nextPracticeCompact() {
+  final nextIndex = _completedPractices.indexWhere((done) => !done);
+  final allComplete = nextIndex == -1;
 
-    final Map<String, dynamic>? practice =
-        allComplete ? null : _practices[nextIndex];
+  final Map<String, dynamic>? practice =
+      allComplete ? null : _practices[nextIndex];
 
-    return InkWell(
-      onTap: () => setState(() => _selectedIndex = 1),
-      borderRadius: BorderRadius.circular(19),
-      child: Container(
-        padding: EdgeInsets.fromLTRB(11, _v(11), 11, _v(11)),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF7FAF3),
-          borderRadius: BorderRadius.circular(19),
-          border: Border.all(color: const Color(0xFFD4E0C5)),
+  return InkWell(
+    onTap: () => _goToPage(0),
+    borderRadius: BorderRadius.circular(19),
+    child: Container(
+      padding: EdgeInsets.fromLTRB(11, _v(11), 11, _v(11)),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(19),
+        image: const DecorationImage(
+          image: AssetImage('assets/images/bgbutton.png'),
+          fit: BoxFit.fill,
         ),
-        child: Row(
-          children: [
-            ClipRRect(
+        boxShadow: [
+          BoxShadow(
+            color: olive.withOpacity(0.10),
+            blurRadius: 15,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          // PRACTICE IMAGE WITH SHADOW
+          Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(11),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.30),
+                  blurRadius: 5,
+                  offset: const Offset(0, 0.5),
+                ),
+              ],
+            ),
+            child: ClipRRect(
               borderRadius: BorderRadius.circular(11),
               child: Image.asset(
                 'assets/images/morning_practice_bg.png',
@@ -672,69 +755,112 @@ Widget _yinLayer(String image, int index) {
                 ),
               ),
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    allComplete
-                        ? 'TODAY’S PRACTICE'
-                        : 'NEXT PRACTICE · ${practice!['subtitle']}',
-                    style: const TextStyle(
-                      fontFamily: 'Montserrat',
-                      fontSize: 9,
-                      letterSpacing: .75,
-                      fontWeight: FontWeight.w600,
-                      color: muted,
-                    ),
+          ),
+
+          const SizedBox(width: 10),
+
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // LABEL
+                Text(
+                  allComplete
+                      ? 'TODAY’S PRACTICE'
+                      : 'NEXT PRACTICE · ${practice!['subtitle']}',
+                  style: const TextStyle(
+                    fontFamily: 'MontserratNormal',
+                    fontSize: 9,
+                    letterSpacing: .75,
+                    fontWeight: FontWeight.w500,
+                    color: Color(0xFFFDF9E5),
+                    shadows: [
+                      Shadow(
+                        color: Color(0x99000000),
+                        blurRadius: 5,
+                  offset: const Offset(0, 0.5),
+                      ),
+                    ],
                   ),
-                  SizedBox(height: _v(4)),
-                  Text(
-                    allComplete
-                        ? 'All practices complete'
-                        : '${practice!['name']} · Guided Qigong',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontFamily: 'AdobeSong',
-                      fontSize: 19,
-                      fontWeight: FontWeight.w700,
-                      color: forest,
-                    ),
+                ),
+
+                SizedBox(height: _v(4)),
+
+                // MAIN TITLE
+                Text(
+                  allComplete
+                      ? 'All practices complete'
+                      : '${practice!['name']} · Guided Qigong',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontFamily: 'AdobeSong',
+                    fontSize: 19,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFFFDF9E5),
+                    shadows: [
+                      Shadow(
+                        color: Color(0x99000000),
+                       blurRadius: 5,
+                  offset: const Offset(0, 0.5),
+                      ),
+                    ],
                   ),
-                  SizedBox(height: _v(3)),
-                  Text(
-                    allComplete
-                        ? 'You have completed your daily rhythm'
-                        : 'Starts at ${practice!['time']} · 10 min',
-                    style: const TextStyle(
-                      fontFamily: 'Montserrat',
-                      fontSize: 10,
-                      color: muted,
-                    ),
+                ),
+
+                SizedBox(height: _v(3)),
+
+                // SUBTITLE
+                Text(
+                  allComplete
+                      ? 'You have completed your daily rhythm'
+                      : 'Starts at ${practice!['time']} · 10 min',
+                  style: const TextStyle(
+                    fontFamily: 'MontserratNormal',
+                    fontSize: 10,
+                    color: Color(0xFFFDF9E5),
+                    fontWeight: FontWeight.w400,
+                    shadows: [
+                      Shadow(
+                        color: Color(0x99000000),
+                       blurRadius: 5,
+                  offset: const Offset(0, 0.5),
+                      ),
+                    ],
                   ),
-                ],
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(width: 5),
+
+          // CHEVRON WITH SHADOW
+          const Icon(
+            Icons.chevron_right_rounded,
+            color: Color(0xFFFDF9E5),
+            size: 21,
+            shadows: [
+              Shadow(
+                color: Color(0x99000000),
+               blurRadius: 5,
+                  offset: const Offset(0, 0.5),
               ),
-            ),
-            const SizedBox(width: 5),
-            const Icon(
-              Icons.chevron_right_rounded,
-              color: muted,
-              size: 21,
-            ),
-          ],
-        ),
+            ],
+          ),
+        ],
       ),
-    );
-  }
+    ),
+  );
+}
+
   
   Widget _programmeCard() {
   const int currentDay = 24;
   const double progress = currentDay / 100;
 
   return InkWell(
-    onTap: () => setState(() => _selectedIndex = 3),
+    onTap: () => _goToPage(3),
     borderRadius: BorderRadius.circular(17),
     child: Container(
       decoration: BoxDecoration(
@@ -753,11 +879,13 @@ Widget _yinLayer(String image, int index) {
         borderRadius: BorderRadius.circular(17),
         child: Stack(
           children: [
-            // Full-card Seigaiha background
-            Positioned.fill(
+          Positioned.fill(
   child: Image.asset(
-    'assets/images/seigaiha_pattern.png',
-    fit: BoxFit.fill,
+    'assets/images/bgdark.png',
+    repeat: ImageRepeat.repeat,
+    fit: BoxFit.none,
+    scale: 4.0,
+    alignment: Alignment.topLeft,
     filterQuality: FilterQuality.high,
   ),
 ),
@@ -780,9 +908,9 @@ Widget _yinLayer(String image, int index) {
                         child: Text(
                           '90-Day Programme',
                           style: TextStyle(
-                            fontFamily: 'Montserrat',
+                            fontFamily: 'MontserratNormal',
                             fontSize: 13,
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w400,
                             color: Color(0xFFF7FAF3),
                           ),
                         ),
@@ -790,9 +918,9 @@ Widget _yinLayer(String image, int index) {
                       const Text(
                         'Day 24 / 100',
                         style: TextStyle(
-                          fontFamily: 'Montserrat',
+                          fontFamily: 'MontserratNormal',
                           fontSize: 11,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w400,
                           color: brightLime,
                         ),
                       ),
@@ -991,13 +1119,13 @@ Widget _buildNextPracticeCard() {
           offset: const Offset(0, 9),
         ),
       ],
-      image: const DecorationImage(
-        image: AssetImage(
-          'assets/images/morning_practice_bg.png',
-        ),
-        fit: BoxFit.cover,
-        alignment: Alignment.center,
-      ),
+     image: const DecorationImage(
+  image: AssetImage(
+    'assets/images/bgbutton.png',
+  ),
+  fit: BoxFit.fill,
+  alignment: Alignment.center,
+),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1495,13 +1623,13 @@ const SizedBox(height: 13),
 
   // BOTTOM NAVIGATION
 Widget _buildBottomNavigation() {
- final items = [
-  ('bottom_menu_svg_home.svg', 'Home'),
-  ('bottom_menu_svg_practice.svg', 'Practice'),
-  ('bottom_menu_svg_progress.svg', 'Progress'),
-  ('bottom_menu_svg_journey.svg', 'Journey'),
-  ('bottom_menu_svg_more.svg', 'More'),
-];
+  final items = [ 
+    ('bottom_menu_svg_practice.svg', 'Practice'),
+    ('bottom_menu_svg_progress.svg', 'Progress'),
+    ('bottom_menu_svg_home.svg', 'Home'), 
+    ('bottom_menu_svg_journey.svg', 'Journey'),
+    ('bottom_menu_svg_more.svg', 'More'),
+  ];
 
   return Container(
     decoration: BoxDecoration(
@@ -1525,11 +1653,7 @@ Widget _buildBottomNavigation() {
 
             return Expanded(
               child: GestureDetector(
-                onTap: () {
-                  setState(() {
-                    _selectedIndex = index;
-                  });
-                },
+                onTap: () => _goToPage(index),
                 behavior: HitTestBehavior.opaque,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -1538,19 +1662,18 @@ Widget _buildBottomNavigation() {
                       duration: const Duration(milliseconds: 200),
                       width: 58,
                       height: 34,
-                      decoration: BoxDecoration(
-                        color: selected
-                            ? const Color(0xFFE6EEDB)
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(22),
-                      ),
+                     decoration: BoxDecoration(
+  color: Colors.transparent,
+  borderRadius: BorderRadius.circular(22),
+),
+                        
                       child: Center(
                         child: SvgPicture.asset(
-  'assets/images/${item.$1}',
-  width: 24,
-  height: 24,
-  fit: BoxFit.contain,
-),
+                          'assets/images/${item.$1}',
+                          width: 24,
+                          height: 24,
+                          fit: BoxFit.contain,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 3),
@@ -1575,7 +1698,7 @@ Widget _buildBottomNavigation() {
     ),
   );
 }
-  // TEMPORARY DESTINATION PAGES
+
 
   Widget _buildPlaceholder(String title, IconData icon) {
     return SafeArea(
@@ -1908,4 +2031,84 @@ class _SeigaihaPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _SeigaihaPainter oldDelegate) => false;
+}
+class _SequentialFadeText extends StatefulWidget {
+  const _SequentialFadeText({
+    required this.text,
+    required this.style,
+    this.textAlign = TextAlign.start,
+  });
+
+  final String text;
+  final TextStyle style;
+  final TextAlign textAlign;
+
+  @override
+  State<_SequentialFadeText> createState() =>
+      _SequentialFadeTextState();
+}
+
+class _SequentialFadeTextState extends State<_SequentialFadeText>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late String _displayedText;
+
+  int _transitionId = 0;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _displayedText = widget.text;
+
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 350),
+      value: 1.0,
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant _SequentialFadeText oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (oldWidget.text != widget.text) {
+      _runTransition(widget.text);
+    }
+  }
+
+  Future<void> _runTransition(String nextText) async {
+    final transitionId = ++_transitionId;
+
+    // Fade the current text completely out.
+    await _controller.reverse();
+
+    if (!mounted || transitionId != _transitionId) return;
+
+    // Replace the text while fully transparent.
+    setState(() {
+      _displayedText = nextText;
+    });
+
+    // Fade the new text in.
+    await _controller.forward();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: _controller,
+      child: Text(
+        _displayedText,
+        textAlign: widget.textAlign,
+        style: widget.style,
+      ),
+    );
+  }
 }

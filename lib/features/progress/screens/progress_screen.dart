@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-
+import 'dart:ui' as ui;
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 class ProgressScreen extends StatefulWidget {
   const ProgressScreen({super.key});
 
@@ -9,6 +11,21 @@ class ProgressScreen extends StatefulWidget {
 }
 
 class _ProgressScreenState extends State<ProgressScreen> {
+
+  late final ScrollController _scrollController;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController = ScrollController();
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
   static const Color forest = Color(0xFF303E20);
   static const Color lime = Color(0xFFA3C87E);
   static const Color cream = Color(0xFFF5F2E9);
@@ -16,6 +33,10 @@ class _ProgressScreenState extends State<ProgressScreen> {
   static const Color muted = Color(0xFF546342);
   static const Color line = Color(0xFFE2E4D7);
   static const Color track = Color(0xFFE5E2DA);
+  static const Color programmeGreen = Color(0xFF334422);
+  static const Color brightLime = Color(0xFFF0FE7E);
+  static const Color LimeRing = Color(0xFFA3C87E);
+  
 
   int _period = 1;
   int _practiceTime = 0;
@@ -29,133 +50,295 @@ class _ProgressScreenState extends State<ProgressScreen> {
     Icons.nights_stay_outlined,
   ];
 
-  String get _periodSummary => const ['22 / 25 this week', '75 / 93 this month', '75 / 100 this year'][_period];
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: cream,
-      body: SafeArea(
-        bottom: false,
-        child: CustomScrollView(
-          physics: const BouncingScrollPhysics(),
-          slivers: [
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
-              sliver: SliverList(
-                delegate: SliverChildListDelegate([
-                  _header(),
-                  const SizedBox(height: 20),
-                  _summaryCard(),
-                  const SizedBox(height: 24),
-                  _sectionHeading('Practice History', trailing: _periodSummary),
-                  const SizedBox(height: 12),
-                  _periodSelector(),
-                  const SizedBox(height: 12),
-                  _historyChart(),
-                  const SizedBox(height: 24),
-                  _sectionHeading('By Practice Time'),
-                  const SizedBox(height: 12),
-                  _practiceBreakdown(),
-                  const SizedBox(height: 24),
-                  _sectionHeading(
-                    'Completion Timing',
-                    trailingWidget: _averageChip(),
-                  ),
-                  const SizedBox(height: 12),
-                  _timingCard(),
-                  const SizedBox(height: 24),
-                  _calendarHeading(),
-                  const SizedBox(height: 12),
-                  _calendarCard(),
-                  const SizedBox(height: 18),
-                  _programmeCard(),
-                ]),
-              ),
-            ),
-          ],
+  String get _periodSummary => const [
+    '22 / 25 today',
+    '22 / 25 this week',
+    '75 / 93 this month',
+    '75 / 100 this year',
+  ][_period];
+@override
+Widget build(BuildContext context) {
+  return Scaffold(
+    backgroundColor: cream,
+    body: Stack(
+      children: [
+        Positioned.fill(
+          child: Image.asset(
+            'assets/images/bgprog.png',
+            fit: BoxFit.cover,
+            alignment: Alignment.center,
+          ),
         ),
-      ),
-    );
-  }
+        Positioned.fill(
+          child: Container(
+            color: cream.withOpacity(0.12),
+          ),
+        ),
+        SafeArea(
+          bottom: false,
+          child: Stack(
+            children: [
+              // The scroll view fills the page so cards can pass behind the header.
+              Positioned.fill(
+                child: CustomScrollView(
+                  controller: _scrollController,
+                  physics: const BouncingScrollPhysics(),
+                  slivers: [
+                    SliverPadding(
+                      // Keeps the first card below the header at the top of the page.
+                      padding: const EdgeInsets.fromLTRB(20, 88, 20, 28),
+                      sliver: SliverList(
+                        delegate: SliverChildListDelegate([
+                          const SizedBox(height: 9.5),
+                          _summaryCard(),
+                          const SizedBox(height: 14),
+                          _sectionHeading(
+                            'Practice History',
+                            trailing: _periodSummary,
+                          ),
+                          const SizedBox(height: 8),
+                          _periodSelector(),
+                          const SizedBox(height: 10),
+                          _historyChart(),
+                          const SizedBox(height: 14),
+                          _sectionHeading('By Practice Time'),
+                          const SizedBox(height: 8),
+                          _practiceBreakdown(),
+                          const SizedBox(height: 14),
+                          _sectionHeading(
+                            'Completion Timing',
+                            trailingWidget: _averageChip(),
+                          ),
+                          const SizedBox(height: 8),
+                          _timingCard(),
+                          const SizedBox(height: 14),
+                          _calendarHeading(),
+                          const SizedBox(height: 8),
+                          _calendarCard(),
+                          const SizedBox(height: 18),
+                          _programmeCard(),
+                        ]),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Header stays in place while each element fades independently.
+              Positioned(
+                top: 12,
+                left: 20,
+                right: 20,
+                child: AnimatedBuilder(
+                  animation: _scrollController,
+                  builder: (context, child) {
+                    // Rebuild _header() as the scroll offset changes so each
+                    // element can calculate its own opacity.
+                    return _header();
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
 
   Widget _header() {
+    final scrollOffset = _scrollController.hasClients
+        ? _scrollController.offset
+        : 0.0;
+
+    double opacityFor(double fadeDistance) {
+      return (1.0 - scrollOffset / fadeDistance).clamp(0.0, 1.0);
+    }
+
+    Widget fadingElement(double fadeDistance, Widget child) {
+      return Opacity(
+        opacity: opacityFor(fadeDistance),
+        child: child,
+      );
+    }
+
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: lime,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Image.asset(
-            'assets/images/dash_logo.png',
-            fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => const Icon(
-              Icons.spa_outlined, color: forest, size: 29,
+        fadingElement(
+          20,
+          Container(
+            width: 48,
+            height: 48,
+            //padding: const EdgeInsets.all(3),
+            decoration: const BoxDecoration(
+              color: Color.fromARGB(0, 229, 247, 204),
+              //borderRadius: BorderRadius.circular(9),
+              //border: Border.all(color: Color(0xFFD4E0C5)),
+            ),
+            child: Image.asset(
+              'assets/images/dash_logo.png',
+              fit: BoxFit.contain,
             ),
           ),
         ),
-        const SizedBox(width: 13),
-        const Expanded(
+        const SizedBox(width: 12),
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('4TIMES4HEALTH', style: TextStyle(
-                fontFamily: 'Montserrat', fontSize: 10,
-                letterSpacing: 1, fontWeight: FontWeight.w600, color: muted,
-              )),
-              SizedBox(height: 3),
-              Text('Your Progress', style: TextStyle(
-                fontFamily: 'AdobeSong', fontSize: 29,
-                fontWeight: FontWeight.w700, color: forest,
-              )),
-              SizedBox(height: 2),
-              Text('Steady presence across every season.',
-                style: TextStyle(fontFamily: 'Montserrat',
-                  fontSize: 11, color: muted)),
+              fadingElement(
+                65,
+                const Text(
+                  '4TIMES4HEALTH',
+                  style: TextStyle(
+                    fontFamily: 'Montserrat',
+                    fontSize: 10,
+                    letterSpacing: 1.15,
+                    fontWeight: FontWeight.w600,
+                    color: muted,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 3),
+              fadingElement(
+                28,
+                const Text(
+                  'Your Progress',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: 'AdobeSong',
+                    fontSize: 27,
+                    height: 1.08,
+                    fontWeight: FontWeight.w700,
+                    color: forest,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 5),
+              fadingElement(
+                10,
+                const Row(
+                  children: [
+                    Text(
+                      'Steady presence across every season',
+                      style: TextStyle(
+                        fontFamily: 'Montserrat',
+                        fontSize: 11,
+                        color: muted,
+                      ),
+                    ),
+                    SizedBox(width: 7),
+                    Text('·', style: TextStyle(color: muted)),
+                    SizedBox(width: 7),
+                    //Icon(Icons.offline_pin_outlined, size: 14, color: muted),
+                    //SizedBox(width: 3),
+                    /*Text(
+                      'Offline ready',
+                      style: TextStyle(
+                        fontFamily: 'Montserrat',
+                        fontSize: 11,
+                        color: muted,
+                      ),
+                    ),*/
+                  ],
+                ),
+              ),
             ],
           ),
         ),
       ],
     );
   }
+  
+  
+Widget _summaryCard() {
+  const metrics = [
+    ('75', 'Completed'),
+    ('81%', 'Overall rate'),
+    ('6 days', 'Current streak'),
+  ];
 
-  Widget _summaryCard() {
-    const metrics = [
-      ('75', 'Completed'),
-      ('81%', 'Overall rate'),
-      ('6 days', 'Current streak'),
-    ];
-    return _surface(
-      padding: const EdgeInsets.symmetric(vertical: 17, horizontal: 8),
-      child: Row(
-        children: List.generate(metrics.length, (i) {
-          return Expanded(
-            child: Container(
-              decoration: BoxDecoration(
-                border: i == 0 ? null : const Border(
-                  left: BorderSide(color: line),
+  return Container(
+    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(19),
+      image: const DecorationImage(
+        image: AssetImage('assets/images/bgbutton.png'),
+        fit: BoxFit.fill,
+      ),
+      boxShadow: [
+        BoxShadow(
+          color: forest.withOpacity(0.10),
+          blurRadius: 15,
+          offset: const Offset(0, 5),
+        ),
+      ],
+    ),
+    child: Row(
+      children: List.generate(metrics.length, (i) {
+        return Expanded(
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Transform.translate(
+                offset: const Offset(0, -3),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      metrics[i].$1,
+                      style: const TextStyle(
+                        fontFamily: 'AdobeSong',
+                        fontSize: 27,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFFFDF9E5),
+                        shadows: [
+                          Shadow(
+                            color: Color(0x99000000),
+                            blurRadius: 5,
+                            offset: Offset(0, 0.5),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 0),
+                    Text(
+                      metrics[i].$2,
+                      style: const TextStyle(
+                        fontFamily: 'MontserratNormal',
+                        fontSize: 10,
+                        color: Color(0xFFFDF9E5),
+                        shadows: [
+                          Shadow(
+                            color: Color(0x99000000),
+                            blurRadius: 5,
+                            offset: Offset(0, 0.5),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              child: Column(children: [
-                Text(metrics[i].$1, style: const TextStyle(
-                  fontFamily: 'AdobeSong', fontSize: 23,
-                  fontWeight: FontWeight.w700, color: forest,
-                )),
-                const SizedBox(height: 5),
-                Text(metrics[i].$2, style: const TextStyle(
-                  fontFamily: 'Montserrat', fontSize: 10, color: muted,
-                )),
-              ]),
-            ),
-          );
-        }),
-      ),
-    );
-  }
+
+              if (i != 0)
+                Positioned(
+                  left: 0,
+                  child: Container(
+                    width: 1,
+                    height: 27,
+                    color: line,
+                  ),
+                ),
+            ],
+          ),
+        );
+      }),
+    ),
+  );
+}
 
   Widget _sectionHeading(String title, {String? trailing, Widget? trailingWidget}) {
     return Row(
@@ -196,7 +379,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                 ),
                 child: Text(labels[i], textAlign: TextAlign.center,
                   style: TextStyle(fontFamily: 'Montserrat', fontSize: 10,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w700,
                     color: selected ? Colors.white : forest)),
               ),
             ),
@@ -206,75 +389,114 @@ class _ProgressScreenState extends State<ProgressScreen> {
     );
   }
 
-  Widget _historyChart() {
-    final values = _period == 0
-        ? [0.45, 0.75, 0.55, 0.85, 0.35, 0.9, 0.25]
-        : _period == 1
-            ? [0.8, 0.58, 0.8, 0.8, 0.4, 0.8, 0.2]
-            : _period == 2
-                ? [0.72, 0.88, 0.65, 0.82]
-                : [0.65, 0.78, 0.86, 0.92];
-    final labels = _period <= 1
-        ? const ['Fri', 'Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Today']
-        : _period == 2
-            ? const ['W1', 'W2', 'W3', 'W4']
-            : const ['Jan', 'Apr', 'Jul', 'Oct'];
-    final counts = _period <= 1
-        ? const [4, 3, 4, 4, 2, 4, 1]
-        : _period == 2 ? const [18, 21, 17, 19] : const [55, 62, 70, 75];
+Widget _historyChart() {
+  final values = _period == 0
+      ? [0.45, 0.75, 0.55, 0.85, 0.35, 0.9, 0.25]
+      : _period == 1
+          ? [0.8, 0.58, 0.8, 0.8, 0.4, 0.8, 0.2]
+          : _period == 2
+              ? [0.72, 0.88, 0.65, 0.82]
+              : [0.65, 0.78, 0.86, 0.92];
 
-    return _surface(
-      padding: const EdgeInsets.fromLTRB(15, 18, 15, 13),
-      child: SizedBox(
-        height: 156,
-        child: Column(
-          children: [
-            Expanded(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: List.generate(values.length, (i) {
-                  final today = i == values.length - 1;
-                  return Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        Text('${counts[i]}', style: const TextStyle(
-                          fontFamily: 'Montserrat', fontSize: 10, color: forest)),
-                        const SizedBox(height: 5),
-                        Expanded(
-                          child: Align(
-                            alignment: Alignment.bottomCenter,
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 300),
-                              width: 23,
-                              height: 102 * values[i],
-                              decoration: BoxDecoration(
-                                color: today ? forest :
-                                  (i == 1 || i == 4 ? const Color(0xFFD7E9BE) : lime),
-                                borderRadius: const BorderRadius.vertical(
-                                  top: Radius.circular(8)),
+  final labels = _period <= 1
+      ? const ['Fri', 'Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Today']
+      : _period == 2
+          ? const ['W1', 'W2', 'W3', 'W4']
+          : const ['Jan', 'Apr', 'Jul', 'Oct'];
+
+  final counts = _period <= 1
+      ? const [4, 3, 4, 4, 2, 4, 1]
+      : _period == 2
+          ? const [18, 21, 17, 19]
+          : const [55, 62, 70, 75];
+
+  return _surface(
+    padding: const EdgeInsets.fromLTRB(15, 18, 15, 13),
+    child: SizedBox(
+      height: 146,
+      child: Column(
+        children: [
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: List.generate(values.length, (i) {
+                final today = i == values.length - 1;
+                final completedAll = counts[i] == 4;
+
+                return Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      Text(
+                        '${counts[i]}',
+                        style: const TextStyle(
+                          fontFamily: 'Montserrat',
+                          fontSize: 10,
+                          color: forest,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.bottomCenter,
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 300),
+                            width: 42,
+                            height: 102 * values[i],
+                            decoration: BoxDecoration(
+                              color: today
+                                  ? forest
+                                  : (i == 1 || i == 4
+                                      ? const Color(0xFFD7E9BE)
+                                      : LimeRing),
+                              borderRadius: const BorderRadius.vertical(
+                                top: Radius.circular(8),
                               ),
+                              boxShadow: completedAll
+                                  ? [
+                                      BoxShadow(
+                                        color: LimeRing
+                                            .withOpacity(0.85),
+                                        blurRadius: 0,
+                                        spreadRadius: 0,
+                                      ),
+                                      BoxShadow(
+                                        color: LimeRing
+                                            .withOpacity(0.65),
+                                        blurRadius: 0,
+                                        spreadRadius: 0,
+                                      ),
+                                    ]
+                                  : [],
                             ),
                           ),
                         ),
-                        const SizedBox(height: 8),
-                        Text(labels[i], style: TextStyle(
-                          fontFamily: 'Montserrat', fontSize: 9,
-                          fontWeight: today ? FontWeight.w700 : FontWeight.w500,
-                          color: forest)),
-                      ],
-                    ),
-                  );
-                }),
-              ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        labels[i],
+                        style: TextStyle(
+                          fontFamily: 'Montserrat',
+                          fontSize: 9,
+                          fontWeight: today
+                              ? FontWeight.w900
+                              : FontWeight.w700,
+                          color: forest,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }),
             ),
-            const SizedBox(height: 2),
-            const Divider(height: 1, color: line),
-          ],
-        ),
+          ),
+          const SizedBox(height: 2),
+          const Divider(height: 1, color: line),
+        ],
       ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _practiceBreakdown() {
     const completed = [22, 19, 17, 17];
@@ -360,7 +582,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
         ),
         const SizedBox(height: 12),
         SizedBox(
-          height: 132,
+          height: 102,
           width: double.infinity,
           child: CustomPaint(painter: _TimingCurvePainter()),
         ),
@@ -422,107 +644,240 @@ class _ProgressScreenState extends State<ProgressScreen> {
     ]);
   }
 
-  Widget _calendarCard() {
-    const dayLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-    const days = [
-      30, 1, 2, 3, 4, 5, 6,
-      7, 8, 9, 10, 11, 12, 13,
-      14, 15, 16, 17, 18, 19, 20,
-    ];
-    const completion = [
-      4, 4, 2, 4, 0, 3, 4,
-      4, 2, 4, 0, 4, 2, 3,
-      4, 2, 4, 4, 0, 0, 0,
-    ];
-    return _surface(
-      padding: const EdgeInsets.fromLTRB(13, 13, 13, 14),
-      child: Column(children: [
-        Row(children: dayLabels.map((d) => Expanded(
-          child: Center(child: Text(d, style: const TextStyle(
-            fontFamily: 'Montserrat', fontSize: 9, color: muted))),
-        )).toList()),
-        const SizedBox(height: 10),
-        ...List.generate(3, (row) => Padding(
-          padding: EdgeInsets.only(bottom: row == 2 ? 0 : 5),
-          child: Row(children: List.generate(7, (col) {
-            final index = row * 7 + col;
-            final count = completion[index];
-            final selected = days[index] == 17 && row == 2;
-            final isOutside = index == 0;
-            final bg = selected ? forest :
-              count == 0 ? track :
-              count == 4 ? lime : const Color(0xFFE5F7CC);
-            return Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 2),
-                child: Container(
-                  height: 25,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: bg, borderRadius: BorderRadius.circular(16),
-                    border: count > 0 && count < 4
-                      ? Border.all(color: lime) : null),
-                  child: Text('${days[index]}', style: TextStyle(
-                    fontFamily: 'Montserrat', fontSize: 10,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    color: selected ? Colors.white : (isOutside ? forest : forest))),
+Widget _calendarCard() {
+  const dayLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
+  const days = [
+    30, 1, 2, 3, 4, 5, 6,
+    7, 8, 9, 10, 11, 12, 13,
+    14, 15, 16, 17, 18, 19, 20,
+  ];
+
+  const completion = [
+    4, 4, 2, 4, 0, 3, 4,
+    4, 2, 4, 0, 4, 2, 3,
+    4, 2, 4, 4, 0, 0, 0,
+  ];
+
+  return _surface(
+    padding: const EdgeInsets.fromLTRB(13, 18, 13, 18),
+    child: Column(
+      children: [
+        Row(
+          children: dayLabels.map((d) => Expanded(
+            child: Center(
+              child: Text(
+                d,
+                style: const TextStyle(
+                  fontFamily: 'Montserrat',
+                  fontSize: 9,
+                  color: muted,
                 ),
               ),
-            );
-          })),
-        )),
-      ]),
-    );
-  }
+            ),
+          )).toList(),
+        ),
 
-  Widget _programmeCard() {
-    return Material(
-      color: forest,
-      borderRadius: BorderRadius.circular(19),
-      child: InkWell(
-        onTap: () {},
-        borderRadius: BorderRadius.circular(19),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(15, 14, 15, 13),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(19),
-            border: Border.all(color: const Color(0xFF42552C)),
+        const SizedBox(height: 10),
+
+        ...List.generate(3, (row) => Padding(
+          padding: EdgeInsets.only(
+            bottom: row == 2 ? 0 : 6,
           ),
-          child: Column(children: [
-            Row(children: [
-              const Icon(Icons.spa_outlined, color: lime, size: 19),
-              const SizedBox(width: 9),
-              const Expanded(child: Text('100-Day Programme', style: TextStyle(
-                fontFamily: 'Montserrat', fontSize: 13,
-                fontWeight: FontWeight.w700, color: Colors.white))),
-              const Text('Day 24 / 100', style: TextStyle(
-                fontFamily: 'Montserrat', fontSize: 10, color: Colors.white)),
-              const SizedBox(width: 4),
-              const Icon(Icons.chevron_right_rounded,
-                color: Colors.white, size: 18),
-            ]),
-            const SizedBox(height: 10),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: const LinearProgressIndicator(
-                value: .81, minHeight: 5,
-                backgroundColor: Color(0xFF536047),
-                valueColor: AlwaysStoppedAnimation<Color>(lime),
+          child: Row(
+            children: List.generate(7, (col) {
+              final index = row * 7 + col;
+              final count = completion[index];
+              final selected = days[index] == 17 && row == 2;
+              final isOutside = index == 0;
+
+              final bg = selected
+                  ? forest
+                  : count == 0
+                      ? track
+                      : count == 4
+                          ? lime
+                          : const Color(0xFFE5F7CC);
+
+              return Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                  child: Container(
+                    height: 27,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: bg,
+                       borderRadius: BorderRadius.circular(7),
+                      border: count > 0 && count < 4
+                          ? Border.all(color: lime)
+                          : null,
+                     /* boxShadow: count == 4
+                          ? [
+                              BoxShadow(
+                                color: const Color(0xFFA3C87E)
+                                    .withOpacity(0.95),
+                                blurRadius: 5,
+                                spreadRadius: 1,
+                              ),
+                              BoxShadow(
+                                color: const Color(0xFFB9E58F)
+                                    .withOpacity(0.8),
+                                blurRadius: 5,
+                                spreadRadius: 1,
+                              ),
+                            ] 
+                          :[],*/
+                    ),
+                    child: Text(
+                      '${days[index]}',
+                      style: TextStyle(
+                        fontFamily: 'Montserrat',
+                        fontSize: 10,
+                        fontWeight: selected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                        color: selected
+                            ? Colors.white
+                            : (isOutside ? muted : forest),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
+        )),
+      ],
+    ),
+  );
+}
+
+
+int _selectedIndex = 0;
+  Widget _programmeCard() {
+  const int currentDay = 24;
+  const double progress = currentDay / 100;
+
+  return InkWell(
+    onTap: () => setState(() => _selectedIndex = 3),
+    borderRadius: BorderRadius.circular(17),
+    child: Container(
+      decoration: BoxDecoration(
+        color: programmeGreen,
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(color: programmeGreen),
+        boxShadow: [
+          BoxShadow(
+            color: forest.withOpacity(0.16),
+            blurRadius: 15,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(17),
+        child: Stack(
+          children: [
+            // Full-card Seigaiha background
+            Positioned.fill(
+  child: Image.asset(
+    'assets/images/bgdark.png',
+    repeat: ImageRepeat.repeat,
+    fit: BoxFit.none,
+    scale: 4.0,
+    alignment: Alignment.topLeft,
+    filterQuality: FilterQuality.high,
+  ),
+),
+
+            // Card content with independent padding
+            Padding(
+              padding: EdgeInsets.fromLTRB(13, 13, 13, 13),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      SvgPicture.asset(
+  'assets/images/lotus.svg',
+  width: 21,
+  height: 21,
+  
+),
+                      const SizedBox(width: 9),
+                      const Expanded(
+                        child: Text(
+                          '90-Day Programme',
+                          style: TextStyle(
+                            fontFamily: 'MontserratNormal',
+                            fontSize: 13,
+                            fontWeight: FontWeight.w400,
+                            color: Color(0xFFF7FAF3),
+                          ),
+                        ),
+                      ),
+                      const Text(
+                        'Day 24 / 100',
+                        style: TextStyle(
+                          fontFamily: 'MontserratNormal',
+                          fontSize: 11,
+                          fontWeight: FontWeight.w400,
+                          color: brightLime,
+                        ),
+                      ),
+                      const SizedBox(width: 3),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        color: Color(0xFFA3C87E),
+                        size: 18,
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 9),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: const LinearProgressIndicator(
+                      value: progress,
+                      minHeight: 6,
+                      backgroundColor: Color(0xFF5A6552),
+                      valueColor: AlwaysStoppedAnimation(
+                        brightLime,
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: 7),
+                  const Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'First quarter · Steady root',
+                          style: TextStyle(
+                            fontFamily: 'Montserrat',
+                            fontSize: 10,
+                            color: Color(0xFFF7FAF3),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '76 days left',
+                        style: TextStyle(
+                          fontFamily: 'Montserrat',
+                          fontSize: 10,
+                          color: Color(0xFFF7FAF3),
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 8),
-            const Row(children: [
-              Expanded(child: Text('Started Nov 24 · 75 of 93 completed',
-                style: TextStyle(fontFamily: 'Montserrat',
-                  fontSize: 9, color: Color(0xFFE1E8D8)))),
-              Text('81%', style: TextStyle(fontFamily: 'Montserrat',
-                fontSize: 9, color: Colors.white)),
-            ]),
-          ]),
+          ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _surface({required Widget child, EdgeInsets padding = EdgeInsets.zero}) {
     return Container(

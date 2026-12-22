@@ -1,7 +1,14 @@
 import 'package:flutter/material.dart';
-
-class PracticeScreen extends StatelessWidget {
+import 'package:flutter_svg/flutter_svg.dart';
+class PracticeScreen extends StatefulWidget {
   const PracticeScreen({super.key});
+
+  @override
+  State<PracticeScreen> createState() => _PracticeScreenState();
+}
+
+class _PracticeScreenState extends State<PracticeScreen> {
+  late final ScrollController _scrollController;
 
   static const Color forest = Color(0xFF303E20);
   static const Color green = Color(0xFF547A2B);
@@ -9,6 +16,7 @@ class PracticeScreen extends StatelessWidget {
   static const Color cream = Color(0xFFF5F2E9);
   static const Color muted = Color(0xFF546342);
   static const Color line = Color(0xFFE2E4D7);
+    static const Color _lime = Color(0xFFB4CE5D);
 
   static const List<_PracticeItem> practices = [
     _PracticeItem(title: 'Sunrise', subtitle: 'Morning Breath', time: '06:45',
@@ -34,136 +42,346 @@ class PracticeScreen extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) {
-    const completedCount = 2;
-    const progress = completedCount / 4;
+  void initState() {
+    super.initState();
+    _scrollController = ScrollController();
+  }
 
-    return Scaffold(
-      backgroundColor: cream,
-      body: SafeArea(
-        bottom: false,
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 22, 20, 28),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Image.asset('assets/images/dash_logo.png',
-                    width: 52, height: 52, fit: BoxFit.contain),
-                  const SizedBox(width: 16),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('4TIMES4HEALTH', style: TextStyle(
-                          fontFamily: 'Montserrat', fontSize: 11,
-                          letterSpacing: 1, fontWeight: FontWeight.w600,
-                          color: muted)),
-                        SizedBox(height: 5),
-                        Text('Your Practices', style: TextStyle(
-                          fontFamily: 'AdobeSong', fontSize: 30,
-                          fontWeight: FontWeight.w700, color: forest)),
-                        SizedBox(height: 3),
-                        Text('Four quiet moments to anchor your day.',
-                          style: TextStyle(fontFamily: 'Montserrat',
-                            fontSize: 12, color: muted)),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-              Container(
-                padding: const EdgeInsets.fromLTRB(17, 17, 17, 15),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFEFCF8),
-                  borderRadius: BorderRadius.circular(25),
-                  border: Border.all(color: line),
-                ),
-                child: Column(
-                  children: [
-                    Row(children: [
-                      const Expanded(child: Text('2 of 4 practices completed',
-                        style: TextStyle(fontFamily: 'Montserrat',
-                          fontSize: 15, fontWeight: FontWeight.w700,
-                          color: forest))),
-                      Text('${(progress * 100).round()}%',
-                        style: const TextStyle(fontFamily: 'Montserrat',
-                          fontSize: 13, fontWeight: FontWeight.w600,
-                          color: forest)),
-                    ]),
-                    const SizedBox(height: 17),
-                    Row(
-                      children: List.generate(4, (index) {
-                        final completed = index < completedCount;
-                        final isNext = index == completedCount;
-                        const labels = ['Sunrise', 'Midday', 'Afternoon', 'Sunset'];
-                        return Expanded(
-                          child: Column(children: [
-                            Row(children: [
-                              if (index > 0)
-                                Expanded(child: Container(height: 3,
-                                  color: index <= completedCount
-                                    ? lime : const Color(0xFFE5E2DA))),
-                              Container(
-                                width: 37, height: 37,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: completed ? lime
-                                    : isNext ? forest : Colors.white,
-                                  border: Border.all(
-                                    color: completed || isNext ? lime : line,
-                                    width: 1.5),
-                                ),
-                                child: Icon(
-                                  completed ? Icons.check_rounded : Icons.circle,
-                                  size: completed ? 20 : 11,
-                                  color: completed ? forest
-                                    : isNext ? lime : muted),
-                              ),
-                              if (index < 3)
-                                Expanded(child: Container(height: 3,
-                                  color: index < completedCount
-                                    ? lime : const Color(0xFFE5E2DA))),
-                            ]),
-                            const SizedBox(height: 8),
-                            Text(labels[index], style: TextStyle(
-                              fontFamily: 'Montserrat', fontSize: 10,
-                              fontWeight: isNext ? FontWeight.w700 : FontWeight.w500,
-                              color: forest)),
-                          ]),
-                        );
-                      }),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 18),
-              _PracticeCard(item: practices[0], isNext: false,
-                onTap: () => _openPractice(context, practices[0])),
-              const SizedBox(height: 12),
-              _PracticeCard(item: practices[1], isNext: false,
-                onTap: () => _openPractice(context, practices[1])),
-              const SizedBox(height: 12),
-              _PracticeCard(item: practices[2], isNext: true,
-                onTap: () => _openPractice(context, practices[2])),
-              const SizedBox(height: 12),
-              _PracticeCard(item: practices[3], isNext: false,
-                onTap: () => _openPractice(context, practices[3])),
-              const SizedBox(height: 20),
-              const Center(child: Text(
-                'Completion is recorded from each practice session.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontFamily: 'Montserrat',
-                  fontSize: 11, color: muted))),
-            ],
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+@override
+Widget build(BuildContext context) {
+  const completedCount = 2;
+  const progress = completedCount / 4;
+
+  return Scaffold(
+    backgroundColor: cream,
+    body: SafeArea(
+      bottom: false,
+      child: Stack(
+        children: [
+          // Full-screen background image
+          Positioned.fill(
+            child: Image.asset(
+              'assets/images/bgprac.png',
+              fit: BoxFit.cover,
+              alignment: Alignment.center,
+            ),
+          ),
+
+          // Scrollable page content
+          Positioned.fill(
+            child: CustomScrollView(
+              controller: _scrollController,
+              physics: const BouncingScrollPhysics(),
+              
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(20, 88, 20, 28),
+                  
+                  sliver: SliverList(
+                    delegate: SliverChildListDelegate([
+                      const SizedBox(height: 15),
+                      Container(
+                        padding: const EdgeInsets.fromLTRB(0, 11, 0, 15),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFEFCF8),
+                          
+                          borderRadius: BorderRadius.circular(25),
+                          border: Border.all(color: line),
+                        ),
+                        child: Column(
+                          children: [
+                         Row(
+  children: [
+    Expanded(
+      child: Transform.translate(
+        offset: const Offset(20, 0),
+        child: const Text(
+          '2 of 4 practices completed',
+          style: TextStyle(
+            fontFamily: 'Montserrat',
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: forest,
           ),
         ),
       ),
+    ),
+    Transform.translate(
+      offset: const Offset(-20, 1), // X = horizontal, Y = vertical
+      child: Text(
+        '${(progress * 100).round()}%',
+        style: const TextStyle(
+          fontFamily: 'Montserrat',
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: forest,
+        ),
+      ),
+    ),
+  ],
+),
+                            const SizedBox(height: 11),
+                            Row(
+                              children: List.generate(4, (index) {
+                                final completed = index < completedCount;
+                                final isNext = index == completedCount;
+                                const labels = [
+                                  'Sunrise',
+                                  'Midday',
+                                  'Afternoon',
+                                  'Sunset',
+                                ];
+
+                                return Expanded(
+                                  child: Column(
+                                    children: [
+                                     Row(
+  children: [
+    // Left connector or empty spacer
+    Expanded(
+      child: index > 0
+          ? Container(
+              height: 3,
+              color: index <= completedCount
+                  ? _lime
+                  : const Color(0xFFE5E2DA),
+            )
+          : const SizedBox(),
+    ),
+
+    // Circle
+    Container(
+      width: 33,
+      height: 37,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: completed
+            ? _lime
+            : isNext
+                ? forest
+                : Colors.white,
+        border: Border.all(
+          color: completed || isNext ? _lime : line,
+          width: 1.5,
+        ),
+      ),
+      child: completed
+    ? const Icon(
+        Icons.check_rounded,
+        size: 20,
+        color: forest,
+      )
+    : Padding(
+        padding: const EdgeInsets.all(7),
+        child: SvgPicture.asset(
+          [
+            'assets/images/sunrise.svg',
+            'assets/images/midday.svg',
+            'assets/images/afternoon.svg',
+            'assets/images/sunset.svg',
+          ][index],
+          colorFilter: ColorFilter.mode(
+            isNext ? _lime : muted,
+            BlendMode.srcIn,
+          ),
+          fit: BoxFit.contain,
+        ),
+      ),
+    ),
+
+    // Right connector or empty spacer
+    Expanded(
+      child: index < 3
+          ? Container(
+              height: 3,
+              color: index < completedCount
+                  ? _lime
+                  : const Color(0xFFE5E2DA),
+            )
+          : const SizedBox(),
+    ),
+  ],
+),  
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        labels[index],
+                                        style: TextStyle(
+                                          fontFamily: 'Montserrat',
+                                          fontSize: 10,
+                                          fontWeight: isNext
+                                              ? FontWeight.w700
+                                              : FontWeight.w500,
+                                          color: forest,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              }),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      _PracticeCard(
+                        item: practices[0],
+                        isNext: false,
+                        onTap: () => _openPractice(context, practices[0]),
+                      ),
+                      const SizedBox(height: 12),
+                      _PracticeCard(
+                        item: practices[1],
+                        isNext: false,
+                        onTap: () => _openPractice(context, practices[1]),
+                      ),
+                      const SizedBox(height: 12),
+                      _PracticeCard(
+                        item: practices[2],
+                        isNext: true,
+                        onTap: () => _openPractice(context, practices[2]),
+                      ),
+                      const SizedBox(height: 12),
+                      _PracticeCard(
+                        item: practices[3],
+                        isNext: false,
+                        onTap: () => _openPractice(context, practices[3]),
+                      ),
+                      const SizedBox(height: 20),
+                      const Center(
+                        child: Text(
+                          'Completion is recorded from each practice session.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: 'Montserrat',
+                            fontSize: 11,
+                            color: muted,
+                          ),
+                        ),
+                      ),
+                    ]),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Fixed fading header
+          Positioned(
+            top: 12,
+            left: 20,
+            right: 20,
+            child: AnimatedBuilder(
+              animation: _scrollController,
+              builder: (context, child) => _header(),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+Widget _header() {
+  final scrollOffset = _scrollController.hasClients
+      ? _scrollController.offset
+      : 0.0;
+
+  double opacityFor(double fadeDistance) {
+    return (1.0 - scrollOffset / fadeDistance).clamp(0.0, 1.0);
+  }
+
+  Widget fadingElement(double fadeDistance, Widget child) {
+    return Opacity(
+      opacity: opacityFor(fadeDistance),
+      child: child,
     );
   }
+
+  return Row(
+    crossAxisAlignment: CrossAxisAlignment.center,
+    children: [
+      fadingElement(
+        20,
+        Container(
+          width: 48,
+          height: 48,
+          decoration: const BoxDecoration(
+            color: Color.fromARGB(0, 229, 247, 204),
+          ),
+          child: Image.asset(
+            'assets/images/dash_logo.png',
+            fit: BoxFit.contain,
+          ),
+        ),
+      ),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            fadingElement(
+              65,
+              const Text(
+                '4TIMES4HEALTH',
+                style: TextStyle(
+                  fontFamily: 'Montserrat',
+                  fontSize: 10,
+                  letterSpacing: 1.15,
+                  fontWeight: FontWeight.w600,
+                  color: muted,
+                ),
+              ),
+            ),
+            const SizedBox(height: 3),
+            fadingElement(
+              28,
+              const Text(
+                'Your Practices',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: 'AdobeSong',
+                  fontSize: 27,
+                  height: 1.08,
+                  fontWeight: FontWeight.w700,
+                  color: forest,
+                ),
+              ),
+            ),
+            const SizedBox(height: 3.5),
+            fadingElement(
+              10,
+              const Row(
+                children: [
+                  Text(
+                    'Four quiet moments to anchor your day.',
+                    style: TextStyle(
+                      fontFamily: 'Montserrat',
+                      fontSize: 11,
+                      color: muted,
+                    ),
+                  ),
+                  SizedBox(width: 7),
+                  Text(
+                    '·',
+                    style: TextStyle(color: muted),
+                  ),
+                  SizedBox(width: 7),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ],
+  );
+}
 
   void _openPractice(BuildContext context, _PracticeItem item) {
     Navigator.of(context).push(MaterialPageRoute(
@@ -226,7 +444,7 @@ class _PracticeCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 SizedBox(
-                  height: 145,
+                  height: 100,
                   width: double.infinity,
                   child: Stack(
                     fit: StackFit.expand,
@@ -310,7 +528,7 @@ class _PracticeCard extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(22),
         child: Container(
-          height: 94,
+          height: 82,
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(22),
@@ -329,15 +547,34 @@ class _PracticeCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(children: [
-                  Flexible(child: Text(item.title, style: const TextStyle(
-                    fontFamily: 'Montserrat', fontSize: 16,
-                    fontWeight: FontWeight.w700, color: forest))),
-                  const SizedBox(width: 9),
-                  Text(item.time, style: const TextStyle(
-                    fontFamily: 'Montserrat', fontSize: 12, color: forest)),
-                ]),
-                const SizedBox(height: 5),
+               Row(
+  children: [
+    Flexible(
+      child: Transform.translate(
+        offset: const Offset(0, 0), // negative = up, positive = down
+        child: Text(
+          item.title,
+          style: const TextStyle(
+            fontFamily: 'AdobeSong',
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+            color: forest,
+          ),
+        ),
+      ),
+    ),
+    const SizedBox(width: 9),
+    Text(
+      item.time,
+      style: const TextStyle(
+        fontFamily: 'Montserrat',
+        fontSize: 12,
+        color: forest,
+      ),
+    ),
+  ],
+),
+                const SizedBox(height: 0),
                 Text('${item.subtitle} · ${item.duration}',
                   maxLines: 1, overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontFamily: 'Montserrat',
@@ -349,9 +586,9 @@ class _PracticeCard extends StatelessWidget {
               Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 9, vertical: 6),
+                    horizontal: 9, vertical: 5),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE5F7CC),
+                    color: const Color(0xFFD2EA80),
                     borderRadius: BorderRadius.circular(20)),
                   child: const Row(children: [
                     Icon(Icons.check_circle, size: 14, color: forest),
@@ -361,7 +598,7 @@ class _PracticeCard extends StatelessWidget {
                   ]),
                 ),
                 const SizedBox(height: 5),
-                const Text('Revisit', style: TextStyle(
+                const Text('Revisit >', style: TextStyle(
                   fontFamily: 'Montserrat', fontSize: 11,
                   fontWeight: FontWeight.w600, color: forest)),
               ])
