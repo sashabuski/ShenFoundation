@@ -345,13 +345,7 @@ Widget build(BuildContext context) {
 
                   SizedBox(height: _v(9)),
 
-                  _fadeIn(
-                 start: 0.25,
-                  end: 0.49,
-                    child: _practiceCompletionStrip(),
-                  ),
-
-                  SizedBox(height: _v(15)),
+                  SizedBox(height: _v(0)),
 
                   _fadeIn(
                  start: 0.25,
@@ -365,6 +359,14 @@ Widget build(BuildContext context) {
                  start: 0.25,
                   end: 0.49,
                     child: _programmeCard(),
+                  ),
+
+                  SizedBox(height: _v(14)),
+
+                  _fadeIn(
+                    start: 0.30,
+                    end: 0.55,
+                    child: _buildStreakSummary(),
                   ),
                 ],
               ),
@@ -470,83 +472,154 @@ Widget _rhythmCard() {
       ? 'All four practices completed · Well balanced'
       : '$_completedCount of 4 practices completed today';
 
+  Widget rhythmIcon(int index, String name) {
+    final completed = _completedPractices[index];
+    final nextIndex = _completedPractices.indexWhere((done) => !done);
+    final isNext = index == nextIndex;
+    final segmentColor = completed
+        ? const Color(0xFFB4CE5D)
+        : isNext
+            ? const Color(0xFF8EAD62)
+            : const Color(0xFFE5EEDB);
+
+    return GestureDetector(
+      onTap: () => _togglePractice(index),
+      behavior: HitTestBehavior.opaque,
+      child: Semantics(
+        button: true,
+        label: '$name ${completed ? 'completed' : 'not completed'}',
+        child: Container(
+          width: _v(36),
+          height: _v(36),
+          decoration: BoxDecoration(
+            color: segmentColor,
+            shape: BoxShape.circle,
+            border: Border.all(color: segmentColor.withOpacity(0.9)),
+            boxShadow: [
+              BoxShadow(
+                color: forest.withOpacity(0.09),
+                blurRadius: 5,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          alignment: Alignment.center,
+          child: SvgPicture.asset(
+            'assets/images/${_practices[index]['image']}',
+            width: _v(19),
+            height: _v(19),
+            fit: BoxFit.contain,
+            colorFilter: ColorFilter.mode(
+              isNext ? const Color(0xFFF5F2E9) : const Color(0xFF303E20),
+              BlendMode.srcIn,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   return AnimatedSize(
     duration: const Duration(milliseconds: 500),
     curve: Curves.easeInOutCubic,
     alignment: Alignment.center,
     clipBehavior: Clip.none,
     child: Container(
-      padding: EdgeInsets.fromLTRB(16, _v(14), 16, _v(13)),
+      padding: EdgeInsets.fromLTRB(16, _v(10), 16, _v(13)),
       decoration: BoxDecoration(
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: Colors.transparent),
-        boxShadow: const [],
       ),
       child: Column(
         children: [
           SizedBox(
-            width: _v(138),
-            height: _v(138),
+            width: _v(200),
+            height: _v(170),
             child: Stack(
               alignment: Alignment.center,
               children: [
-                _fadeIn(
-                  start: 0.25,
-                  end: 0.49,
-                  child: TweenAnimationBuilder<double>(
-                    key: ValueKey(_completedCount),
-                    tween: Tween<double>(begin: 0, end: 1),
-                    duration: const Duration(milliseconds: 900),
-                    curve: Curves.easeInOut,
-                    builder: (context, animationValue, child) {
-                      return CustomPaint(
-                        size: Size.infinite,
-                        painter: _RhythmPainter(
-                          _completedCount,
-                          animationValue,
-                          0,
-                        ),
-                      );
-                    },
-                  ),
+                Positioned(
+                  top: _v(5),
+                  left: _v(8),
+                  child: rhythmIcon(0, 'Sunrise'),
                 ),
-
-                _fadeIn(
-                  start: 0.25,
-                  end: 0.49,
-                  child: AnimatedBuilder(
-                    animation: _yinYangController,
-                    builder: (context, child) {
-                      return Transform.rotate(
-                        angle: _yinYangController.value * 2 * math.pi,
-                        child: SizedBox(
-                          width: _v(108),
-                          height: _v(108),
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              Image.asset(
-                                'assets/images/yin_empty.png',
-                                fit: BoxFit.contain,
+                Positioned(
+                  top: _v(5),
+                  right: _v(8),
+                  child: rhythmIcon(1, 'Midday'),
+                ),
+                Positioned(
+                  bottom: _v(5),
+                  left: _v(8),
+                  child: rhythmIcon(3, 'Sunset'),
+                ),
+                Positioned(
+                  bottom: _v(5),
+                  right: _v(8),
+                  child: rhythmIcon(2, 'Afternoon'),
+                ),
+                SizedBox(
+                  width: _v(138),
+                  height: _v(138),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      _fadeIn(
+                        start: 0.25,
+                        end: 0.49,
+                        child: TweenAnimationBuilder<double>(
+                          key: ValueKey(_completedCount),
+                          tween: Tween<double>(begin: 0, end: 1),
+                          duration: const Duration(milliseconds: 900),
+                          curve: Curves.easeInOut,
+                          builder: (context, animationValue, child) {
+                            return CustomPaint(
+                              size: Size.infinite,
+                              painter: _RhythmPainter(
+                                _completedCount,
+                                animationValue,
+                                0,
                               ),
-                              _yinLayer('yin_morn.png', 0),
-                              _yinLayer('yin_mid.png', 1),
-                              _yinLayer('yin_aft.png', 2),
-                              _yinLayer('yin_night.png', 3),
-                            ],
-                          ),
+                            );
+                          },
                         ),
-                      );
-                    },
+                      ),
+                      _fadeIn(
+                        start: 0.25,
+                        end: 0.49,
+                        child: AnimatedBuilder(
+                          animation: _yinYangController,
+                          builder: (context, child) {
+                            return Transform.rotate(
+                              angle: _yinYangController.value * 2 * math.pi,
+                              child: SizedBox(
+                                width: _v(108),
+                                height: _v(108),
+                                child: Stack(
+                                  alignment: Alignment.center,
+                                  children: [
+                                    Image.asset(
+                                      'assets/images/yin_empty.png',
+                                      fit: BoxFit.contain,
+                                    ),
+                                    _yinLayer('yin_morn.png', 0),
+                                    _yinLayer('yin_mid.png', 1),
+                                    _yinLayer('yin_aft.png', 2),
+                                    _yinLayer('yin_night.png', 3),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
           ),
-
-          SizedBox(height: _v(9)),
-
+          SizedBox(height: _v(7)),
           _fadeIn(
             start: 0.25,
             end: 0.49,
@@ -561,9 +634,7 @@ Widget _rhythmCard() {
               ),
             ),
           ),
-
           SizedBox(height: _v(3)),
-
           _fadeIn(
             start: 0.25,
             end: 0.49,
@@ -626,73 +697,6 @@ Widget _yinLayer(String image, int index) {
   );
 }
 
-
-  Widget _practiceCompletionStrip() {
-    final nextIndex = _completedPractices.indexWhere((done) => !done);
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 10, vertical: _v(10)),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF7FAF3),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFD4E0C5)),
-      ),
-      child: Row(
-        children: List.generate(4, (index) {
-          final practice = _practices[index];
-          final completed = _completedPractices[index];
-          final isNext = index == nextIndex;
-          final color = completed
-              ? const Color(0xFFB9D85B)
-              : isNext
-                  ? Color(0xFF8EAD62)
-                  : muted;
-
-          return Expanded(
-            child: GestureDetector(
-              onTap: () => _togglePractice(index),
-              behavior: HitTestBehavior.opaque,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                 SvgPicture.asset(
-  'assets/images/${practice['image']}',
-  width: 19,
-  height: 19,
-  fit: BoxFit.contain,
-),
-                  SizedBox(height: _v(8)),
-                  Container(
-                    height: 5,
-                    margin: const EdgeInsets.symmetric(horizontal: 4),
-                    decoration: BoxDecoration(
-                      color: completed
-                             ? const Color(0xFFB9D85B)
-              : isNext
-                  ? Color(0xFF8EAD62)
-                  : Color(0xFFD4E0C5),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                  SizedBox(height: _v(7)),
-                  Text(
-                    practice['name'] as String,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: 'Montserrat',
-                      fontSize: 10,
-                      fontWeight: isNext ? FontWeight.w700 : FontWeight.w500,
-                      color: color,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        }),
-      ),
-    );
-  }
 
 Widget _nextPracticeCompact() {
   final nextIndex = _completedPractices.indexWhere((done) => !done);
@@ -855,6 +859,71 @@ Widget _nextPracticeCompact() {
 }
 
   
+  Widget _buildStreakSummary() {
+    const currentStreak = 24;
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Container(
+          width: _v(48),
+          height: _v(48),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: const Color(0xFFD7E9BE),
+            shape: BoxShape.circle,
+            border: Border.all(color: const Color(0xFFE2E4D7)),
+          ),
+          child: Transform.translate(
+  offset: const Offset(0, -2),
+  child: Text(
+    '$currentStreak',
+    style: const TextStyle(
+      fontFamily: 'AdobeSong',
+      fontSize: 27,
+      height: 1,
+      fontWeight: FontWeight.w700,
+      color: Color(0xFF121F05),
+    ),
+  ),
+),
+        ),
+        SizedBox(width: _v(12)),
+        Container(
+          width: 1,
+          height: _v(34),
+          color: const Color(0xFFE2E4D7),
+        ),
+        SizedBox(width: _v(12)),
+        const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'DAY STREAK',
+              style: TextStyle(
+                fontFamily: 'Montserrat',
+                fontSize: 11,
+                letterSpacing: 1.1,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF546342),
+              ),
+            ),
+            SizedBox(height: 3),
+            Text(
+              'Unbroken daily practice',
+              style: TextStyle(
+                fontFamily: 'Montserrat',
+                fontSize: 11,
+                color: Color(0xFF45483F),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
   Widget _programmeCard() {
   const int currentDay = 24;
   const double progress = currentDay / 100;
